@@ -26,10 +26,10 @@ function separate(cv,g,level,least){
   for(let y=H-2;y>0;y--)for(let x=W-2;x>0;x--){const i=y*W+x;if(D[i])D[i]=Math.min(D[i],D[i+1]+1,D[i+W]+1,D[i+W+1]+1.4142,D[i+W-1]+1.4142)}
   // 高い所から順に広げ、くびれで出会ったら別の物とする
   let top=0;for(let i=0;i<N;i++)if(D[i]>top)top=D[i];const bins=Array.from({length:Math.ceil(top*2)+1},()=>[]);for(let i=0;i<N;i++)if(D[i])bins[Math.round(D[i]*2)].push(i);
-  const lab=new Int32Array(N),up=[0],peak=[0],find=v=>{while(up[v]!==v)v=up[v]=up[up[v]];return v},apart=new Set,key=(a,b)=>a<b?a*1e6+b:b*1e6+a;
+  const lab=new Int32Array(N),up=[0],peak=[0],mass=[0],find=v=>{while(up[v]!==v)v=up[v]=up[up[v]];return v},apart=new Set,key=(a,b)=>a<b?a*1e6+b:b*1e6+a;
   for(let b=bins.length-1;b>=0;b--)for(const i of bins[b]){let me=0;const seen=[];for(const j of [i-1,i+1,i-W,i+W,i-W-1,i-W+1,i+W-1,i+W+1])if(lab[j]){const r=find(lab[j]);if(!seen.includes(r))seen.push(r)}
-   if(!seen.length){up.push(up.length);peak.push(D[i]);lab[i]=up.length-1;continue}
-   seen.sort((a,b)=>peak[b]-peak[a]);me=seen[0];{let q=0,z=-1;for(const j of [i-1,i+1,i-W,i+W,i-W-1,i-W+1,i+W-1,i+W+1])if(lab[j]&&D[j]>z){z=D[j];q=j}lab[i]=find(lab[q])}for(const r of seen.slice(1))if(D[i]>=NECK*peak[r]||peak[r]<.2*top){if(D[i]<.93*peak[r]&&peak[r]>.4*top)doubt.push(c);up[r]=me}}
+   if(!seen.length){up.push(up.length);peak.push(D[i]);mass.push(1);lab[i]=up.length-1;continue}
+   seen.sort((a,b)=>peak[b]-peak[a]);me=seen[0];{let q=0,z=-1;for(const j of [i-1,i+1,i-W,i+W,i-W-1,i-W+1,i+W-1,i+W+1])if(lab[j]&&D[j]>z){z=D[j];q=j}lab[i]=find(lab[q]);mass[lab[i]]++}for(const r of seen.slice(1))if(D[i]>=NECK*peak[r]||peak[r]<.2*top||D[i]>.5*peak[r]&&(peak[r]-D[i]<1.5||Math.min(mass[r]/peak[r]**2,mass[me]/peak[me]**2)>12)){if(D[i]<.93*peak[r]&&peak[r]>.4*top)doubt.push(c);up[r]=me;mass[me]+=mass[r]}}
   const size=new Map;for(let i=0;i<N;i++)if(lab[i]){lab[i]=find(lab[i]);size.set(lab[i],(size.get(lab[i])||0)+1)}
   if(size.size<2)continue;
   for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,a=lab[i];if(!a)continue;const k=(c.y+y-1)*w+c.x+x-1;if([i+1,i+W,i+W+1,i+W-1].some(j=>lab[j]&&lab[j]!==a))out[k]=0;else if(!on[k]&&m[i])out[k]=Math.min(255,level+40)}
@@ -60,6 +60,7 @@ g=separate(cv,g,level,least);
  const lump=list.some(c=>c.a>usual*1.7&&solid(c.o)<.9&&g.doubt.some(b=>c.o[0].x>=b.x-2&&c.o[0].y>=b.y-2&&c.o[0].x<=b.x+b.width+2&&c.o[0].y<=b.y+b.height+2));// ぎざぎざの形や細長い線が混じるのは、背景の模様や光の反射を拾っているとき
  const ragged=list.filter(c=>{const p=c.o.filter((_,i)=>i%4===0),b=LensCV.minAreaRect(c.o);return around(p)>1.28*around(hull(p))||b.length>12*b.breadth}),busy=ragged.length>=2||ragged.some(c=>c.a>usual||list.length<6);
  let pattern=false;if(!ruled){const q=onBusy(cv,im,list.map(c=>c.o));const A=list.map(c=>c.a),tidy=A.length>5&&Math.max(...A)<3*Math.min(...A)&&q.left.length===A.length&&!q.soft;// 似た大きさの物がたくさんそろって見つかったなら、そちらを信じる
+  if((busy||q.soft)&&!tidy&&q.sound){list=list.filter((_,i)=>q.main.includes(i));return{sheet:null,warnings:[...lump?['TOUCHING']:[],'PATTERN'],parts:[...list.map(c=>c.o),...q.more].map(o=>({outline:o,flat:o}))}}
   if((busy||q.soft)&&!tidy&&q.parts.length)return{sheet:null,warnings:['PATTERN'],parts:q.parts};list=list.filter((_,i)=>q.left.includes(i));pattern=q.rough}
  return{sheet:null,warnings:[...lump?['TOUCHING']:[],...busy?['BUSY']:pattern?['PATTERN']:[]],parts:list.map(c=>({outline:c.o,flat:c.o}))}}
 // 柄のある背景用: いろいろな明るさ・色あいの境目で輪郭を取り、ふちが一周くっきりしてなめらかな物だけを選ぶ
@@ -80,14 +81,15 @@ function onBusy(cv,im,other){
   const N=96,q=even(o,N),s=q.map((_,i)=>{let x=0,y=0,t=0;for(let j=-3;j<=3;j++){const g=4-Math.abs(j),p=q[(i+j+N)%N];x+=p.x*g;y+=p.y*g;t+=g}return{x:x/t,y:y/t}}),A=area(s),rough=len(o)/len(s);if(rough>1.22)return;
   const v=[];for(let i=0;i<N;i++){const a=s[(i+N-2)%N],b=s[(i+2)%N],l=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=(b.y-a.y)/l,ny=-(b.x-a.x)/l;let m=0;for(let t=-3;t<=3;t++)m=Math.max(m,crisp(s[i].x+nx*t,s[i].y+ny*t,nx,ny));v.push(m)}
   v.sort((a,b)=>a-b);const low=v[N*.2|0],sol=solid(q);cand.push({o:s,a:Math.abs(A),low,mid:v[N/2],rough,sol,kind,s:low/(usual+2)*Math.min(1,sol/.9)**2/rough**3*(Math.sqrt(Math.abs(A))/40)**.8})};
+ const edge=o=>{const v=[],N=96,s=o.map((_,i)=>{let x=0,y=0;for(let j=-1;j<=1;j++){const p=o[(i+j+N)%N];x+=p.x/3;y+=p.y/3}return{x,y}});for(let i=0;i<N;i++){const a=s[(i+N-2)%N],b=s[(i+2)%N],l=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=(b.y-a.y)/l,ny=-(b.x-a.x)/l;let m=0;for(let t=-3;t<=3;t++)m=Math.max(m,crisp(s[i].x+nx*t,s[i].y+ny*t,nx,ny));v.push(m)}return v.sort((a,b)=>a-b)[N/2]/(usual+2)};
  const levels=(m,k,Z)=>{const H=new Uint32Array(256);for(const v of m.data)H[v]++;let c=0,lo=0,hi=255;while((c+=H[lo])<n*.003)lo++;c=0;while((c+=H[hi])<n*.003)hi--;const D=Math.max(4,(hi-lo)/26);for(let l=lo+D/2;l<hi;l+=D)for(const q of cv.findSubpixelContours(m,{level:l}))judge(Z===1?q.points:q.points.map(p=>({x:(p.x+.5)*Z-.5,y:(p.y+.5)*Z-.5})),k)};
  maps.forEach((m,k)=>levels(m,k,1));
  // 織り目やじゅうたんの毛のような細かい柄は、縮めてならすと消える
  for(const [k,m] of maps.entries()){let q=cv.resize(m,{width:Math.round(w/3),height:Math.round(h/3),method:'area'});const mor=(a,b)=>cv.morphology(cv.morphology(q,{operation:a,size:5}),{operation:b,size:5});levels(mor('close','open'),k,3);levels(mor('open','close'),k,3)}
  const gm=cv.gaussianBlur({width:w,height:h,channels:1,data:grad},{sigma:1});for(const l of [12,18,26,36,48,64,84,110])for(const q of cv.findSubpixelContours(gm,{level:l}))judge(q.points,q.hole?5:4);
  cand.sort((a,b)=>b.s-a.s);
- const mid=c=>c.m||(c.m={x:c.o.reduce((t,p)=>t+p.x,0)/c.o.length,y:c.o.reduce((t,p)=>t+p.y,0)/c.o.length}),share=(a,b)=>a.o.reduce((t,p)=>t+inside(p,b.o),0)/a.o.length;
- for(const c of cand){const b=LensCV.minAreaRect(c.o);c.thin=b.length>10*b.breadth}const good=cand.filter(c=>c.s>1.5&&!c.thin);
+ const mid=c=>c.m||(c.m={x:c.o.reduce((t,p)=>t+p.x,0)/c.o.length,y:c.o.reduce((t,p)=>t+p.y,0)/c.o.length}),box=c=>c.b||(c.b=[Math.min(...c.o.map(p=>p.x)),Math.min(...c.o.map(p=>p.y)),Math.max(...c.o.map(p=>p.x)),Math.max(...c.o.map(p=>p.y))]),apart=(a,b)=>a[2]<b[0]||b[2]<a[0]||a[3]<b[1]||b[3]<a[1],share=(a,b)=>apart(box(a),box(b))?0:a.o.reduce((t,p)=>t+inside(p,b.o),0)/a.o.length;
+ for(const c of cand){const b=LensCV.minAreaRect(c.o);c.thin=b.length>(usual>1?10:30)*b.breadth}const good=cand.filter(c=>c.s>1.5&&!c.thin);
  // 同じ物の候補から1つ: ほぼ同じくらいくっきりなら、外側を採る
  let kept=[];for(const c of good){const hit=kept.filter(k=>share(c,k)>.3||share(k,c)>.3);if(!hit.length){kept.push(c);continue}
   // 中の模様(さいころの目、硬貨の絵)より外側のふちを採る。ただし、別々の物をまとめて囲んだだけの輪郭は採らない
@@ -103,11 +105,13 @@ function onBusy(cv,im,other){
   return l.filter(c=>!(c.l<.5*c.r&&l.some(k=>k!==c&&k.l>1.8*c.l&&k.l>k.r*.9&&c.o.filter(p=>k.o.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<7)).length>.12*c.o.length)))};
  kept=shade(kept);
  const plain=other.map((q,i)=>{const o=even(q.map(p=>({x:p.x*K,y:p.y*K})),96);return{i,o,a:Math.abs(area(o))}}),left=shade(usual>1?tiny(plain):plain).map(c=>c.i);
+ const main=shade(tiny(plain)),sound=usual<4&&main.length>0&&!kept.some(k=>main.filter(c=>share(c,k)>.9&&c.a<.5*k.a).length>1)&&main.every(c=>edge(c.o)>2.3),more=kept.filter(k=>!main.some(c=>share(k,c)>.3||share(c,k)>.3)).map(k=>k.o.map(p=>({x:p.x/K,y:p.y/K})));
  // 無地のつもりで見つけた物に、ふちのぼやけた大きな物(光の反射など)が混じっていないか
  const usualA=other.map(q=>q.length?Math.abs(area(q))*K*K:0).sort((a,b)=>a-b)[other.length>>1]||0,soft=other.some(q=>{const o=q.map(p=>({x:p.x*K,y:p.y*K}));if(Math.abs(area(o))<2*usualA||other.length<2)return false;cand.length=0;judge(o,9);return!cand.length||cand[0].s<T});
  const wrap=kept.some(k=>other.filter(q=>q.every((p,i)=>i%5||inside({x:p.x*K,y:p.y*K},k.o))).length>1);
- return{left,rough:usual>1.2,soft:soft||wrap,parts:kept.flatMap(c=>cut(cv,c.o,1)).map(o=>{const q=o.map(p=>({x:p.x/K,y:p.y/K}));return{outline:q,flat:q}})}}
-function findParts(cv,im){const f=cv.findSheet(im);return f&&onPaper(cv,im,f)||onPlain(cv,im)}
+ return{left,main:main.map(c=>c.i),sound,more,rough:usual>1.2,soft:soft||wrap,parts:kept.flatMap(c=>cut(cv,c.o,1)).map(o=>{const q=o.map(p=>({x:p.x/K,y:p.y/K}));return{outline:q,flat:q}})}}
+// 紙とみなすのは、写真の1割以上を占め、縦横の比が紙らしい物だけ。細長いブロックなどを紙と取り違えない
+function findParts(cv,im){const f=cv.findSheet(im),c=f&&f.corners,big=c&&Math.abs(c.reduce((t,a,i)=>{const b=c[(i+1)%4];return t+a.x*b.y-b.x*a.y},0))/2>im.width*im.height*.1&&Math.max(f.aspect,1/f.aspect)<2;return big&&onPaper(cv,im,f)||onPlain(cv,im)}
 // tolerance: 1(きびしい)から5(ゆるい)
 const sortParts=(parts,tolerance,flat)=>LensMore.groupOutlines(parts.map(p=>p.flat),{maxDifference:[.008,.012,.02,.035,.06][tolerance-1],sizeTolerance:[.04,.06,.09,.15,.25][tolerance-1]*(flat?1:1.4)});
 if(typeof module!=='undefined')module.exports={findParts,sortParts};
