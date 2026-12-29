@@ -52,10 +52,12 @@ const image = { width: info.width, height: info.height, data }; // rotate() appl
 
 ### Warnings
 
+`message` is in English. For other languages, choose your own text by `code`; Japanese texts are in [README.ja.md](README.ja.md).
+
 | Code | Meaning |
 |---|---|
 | `SHEET_NOT_FOUND` | no sheet with four visible corners |
-| `SHEET_SHAPE` | wrong paper size, or a cropped photo |
+| `SHEET_SHAPE` | wrong paper size, or a cropped photo. With `ruler: "card"` proportions may be up to about 12% off before this comes |
 | `SHEET_NOT_FLAT` | curled paper |
 | `TOO_DARK`, `TOO_BRIGHT`, `LIGHT_TOO_UNEVEN` | light |
 | `LOW_RESOLUTION` | the sheet is too small in the photo |
@@ -84,7 +86,7 @@ These make sizes wrong **without** a warning:
 ```js
 const gray = cv.gaussianBlur(cv.toGray(image));
 const dark = cv.threshold(gray, { invert: true });  // dark things on a bright background. Leave out invert for bright things
-const things = cv.components(dark).components;      // [{ x, y, width, height, area, centroid }]. A dark surrounding counts as one too
+const things = cv.components(dark).components;      // [{ x, y, width, height, area, centroid }]. A dark surrounding counts as one too, and so does every speck: filter by area
 ```
 
 ### Straighten a photo of a document
@@ -101,7 +103,9 @@ const page = cv.warpPerspective(photo, { matrix, width: W, height: H });
 const clean = cv.adaptiveThreshold(cv.flattenLight(cv.toGray(page)), { size: 41, offset: 26 }); // black on white, shadows gone
 ```
 
-Folds and curls stay in the result: only the angle is corrected. `demo2/` does this with draggable corners.
+- `corners` start at the top left **as seen in the photo**, then clockwise. A page lying on its side has `aspect` above 1 and comes out on its side. To turn it, call `sheet.corners.push(sheet.corners.shift())` and use `1 / sheet.aspect`; if it is then upside down, do it three times instead of once.
+- For measuring, let the targets run from -0.5 to W - 0.5 and H - 0.5 (pixel centers are at whole numbers), as in [docs/measuring.md](docs/measuring.md). For viewing, the half pixel does not matter.
+- Folds and curls stay in the result: only the angle is corrected. `demo2/` does this with draggable corners.
 
 ### Find colors, differences and shapes
 
@@ -109,10 +113,11 @@ Folds and curls stay in the result: only the angle is corrected. `demo2/` does t
 const red = cv.colorMask(image, { hue: [340, 20] });                       // 255 where red. Hue in degrees, wraps through 0
 const changed = cv.threshold(cv.difference(before, after, { tolerance: 1 }), { value: 40 }); // forgives a shift of 1 pixel
 const places = cv.findTemplate(image, template);                            // [{ x, y, width, height, score }], best first
-const boxes = cv.components(changed).components;                            // turn a mask into areas
+const joined = cv.morphology(changed, { operation: "close", size: 15 });     // pieces less than 15 pixels apart become one
+const boxes = cv.components(joined).components.filter((c) => c.area > image.width * image.height / 10000); // areas, without specks
 ```
 
-`difference` compares pixel by pixel, so two photos must first show the same thing at the same place. For flat things, straighten both with `findSheet` as above and even out the light. `demo2/` shows this, including a fine alignment with `matchTemplate`.
+`difference` compares pixel by pixel, so two photos must first show the same thing at the same place. For two photos of the same sheet taken by hand, use the complete recipe in [docs/features.md](docs/features.md#what-changed-between-two-photos-of-the-same-sheet).
 
 ## Functions
 
@@ -125,19 +130,19 @@ TypeScript types are included. On the object from `load()`:
 | `gaussianBlur(image, o?)` | any | `size` (5, odd), `sigma` (from size) | image |
 | `medianBlur(image, o?)` | any | `size` (3) or 5 | image |
 | `threshold(image, o?)` | gray | `value` ("otsu" = automatic), `invert` (false) | black-and-white image + `value` used + `level` for `findSubpixelContours` |
-| `adaptiveThreshold(image, o?)` | gray | `size` (11), `offset` (2), `invert` | black-and-white image, for uneven light |
-| `morphology(image, o)` | any | `operation`: erode, dilate, open, close; `size` (3) or `{width, height}` | image |
+| `adaptiveThreshold(image, o?)` | gray | `size` (11, odd), `offset` (2), `invert` | black-and-white image, for uneven light |
+| `morphology(image, o)` | any | `operation`: erode, dilate, open, close; `size` (3, odd) or `{width, height}` (both odd) | image. open removes white specks, close fills black gaps |
 | `canny(image, o)` | gray | `low`, `high` | edge image. 50 / 150 is a common start |
 | `components(image)` | gray | | `{ components, labels }`: non-zero areas, diagonal neighbors connected. Each has `label`, `x`, `y`, `width`, `height`, `area`, `centroid` |
 | `findContours(image, o?)` | gray | `mode` ("external") or "all", `simplify` (true) | `[{ points, hole, parent }]`, whole-pixel points |
 | `findSubpixelContours(image, o)` | gray | `level` | `[{ points, hole }]`, for measuring |
 | `warpPerspective(image, o)` | any | `matrix`, `width`, `height` | image |
 | `measureOnSheet(image, o)` | any | `sheet` `{ width, height }`, `minArea` (about 10 mm²), `ruler: "card"` (off) | `{ parts, sheet, warnings, reliable, ruler? }` |
-| `findSheet(image, o?)` | any | `aspect` | null, or `corners` (clockwise from top left), `aspect` (estimated real width / height), `flatness` and `bow` (how ragged and how curved the edges are, 0 = straight), `cut` (true if a shadow seems to hide part of it) |
-| `flattenLight(image, o?)` | gray | `size` (40% of the shorter side) | image with the paper at 200, + `darkest`, `brightest` |
+| `findSheet(image, o?)` | any | `aspect` | null, or `corners` (clockwise from the top left in the photo), `aspect` (estimated real width / height), `flatness` and `bow` (how ragged and how curved the edges are, 0 = straight), `cut` (true if a shadow seems to hide part of it) |
+| `flattenLight(image, o?)` | gray | `size` (40% of the shorter side) | image with the paper at 200, + `darkest`, `brightest`. Best with only the paper in view; in a whole photo, a stretch of table wider than `size` becomes bright too |
 | `colorMask(image, o)` | RGBA | `hue` [0-360], `saturation` [0-1], `value` [0-1]: each `[from, to]`. With `hue`, the others default to [0.25, 1] and [0.2, 1], otherwise to [0, 1] | black-and-white image |
 | `difference(a, b, o?)` | any, same size | `tolerance` (0) in pixels | gray image |
-| `findTemplate(image, template, o?)` | both gray or both RGBA | `minScore` (0.9), `max` | `[{ x, y, width, height, score }]` |
+| `findTemplate(image, template, o?)` | both gray or both RGBA | `minScore` (0.9), `max` | `[{ x, y, width, height, score }]`, `x`, `y` = top left pixel |
 | `matchTemplate(image, template)` | same | | `{ width, height, data }`: the score (-1 to 1) with the template's top left corner at each position. `data` is a Float32Array |
 
 Imported directly: `measureContour(points)` → `{ area, perimeter, centroid, bounds }`, `minAreaRect(points)` → `{ center, length, breadth, angle, corners }`, `approxPolygon(points, { tolerance })`, `orderCorners(points)`, `perspectiveTransform(from, to)`, `transformPoints(points, matrix)`, `toImageData(image)` (browser only, for `putImageData`).
@@ -160,6 +165,7 @@ These five are new. They pass our tests, most of which use computer-made picture
 - Round parts (outlines from `findSubpixelContours`): `4 * Math.PI * area / perimeter ** 2` is close to 1 for a circle (0.785 for a square). Diameter: `2 * Math.sqrt(area / Math.PI)`.
 - `findContours` returns the centers of border pixels, so a white 10 x 10 square measures 9 x 9 and a 10 x 10 hole 11 x 11 (same as OpenCV). `findSubpixelContours` has no such offset: use it for sizes and for telling circles apart.
 - **Uneven light:** `threshold` uses one brightness for the whole image. From about 40% light drop across the image, parts vanish or sizes are off by 10% or more, without an error. Use `measureOnSheet`, or `flattenLight` first.
+- `findTemplate`: the center of a result is `x + (width - 1) / 2`, `y + (height - 1) / 2`. An exact copy scores nearly 1. Gray images ignore color completely. With RGBA images the same shape in another color still scored 0.7 to 0.9, so use `minScore: 0.95` when the color matters.
 - `findTemplate` needs the same size and direction. Up to about 64 pixels, 3% or 2 degrees off is usually fine; larger or finer templates allow less. Mirrored look-alikes scored up to 0.87 in our tests, so be careful with `minScore` below 0.9.
 - Parts of clearly different brightness in one image: the automatic `level` fits the most common one. Pass your own `level` for the others.
 - Objects under about 6 pixels wide are too small to measure (errors of 0.5 to 2 pixels).

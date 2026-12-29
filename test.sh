@@ -30,6 +30,8 @@ for k in 0 1 2; do node "$D"/test/bent.mjs 12 $k; done
 for s in 11 12; do [ -f "$T/features$s.json" ] || "$PY" "$D"/test/features.py "$T" $s; done
 for s in 11 12; do node "$D"/test/features.mjs "$T" $s; done
 node "$D"/test/features-behave.mjs
+[ -f "$T/changes/changes.json" ] || "$PY" "$D"/test/changes.py "$T/changes" 25 1
+node "$D"/test/changes.mjs "$T/changes"
 [ -f "$T/motion.json" ] || "$PY" "$D"/test/motion.py "$T" ${VTEST:-}
 node "$D"/test/motion.mjs "$T" "" 1; node "$D"/test/motion.mjs "$T" "" 3; node "$D"/test/motion.mjs "$T" "" 4; node "$D"/test/motion.mjs "$T" "" 5
 SEED=9000 node "$D"/test/motion.mjs "$T" "" 2 || true

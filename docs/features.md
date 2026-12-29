@@ -30,18 +30,55 @@ const fit = f.align(after, before);
 const same = fit && cv.warpPerspective(after, { matrix: fit.matrix, width: before.width, height: before.height });
 ```
 
+### What changed between two photos of the same sheet
+
+`align` alone is not enough: what lies behind the sheet moves differently, and a rest of a few pixels lights up along letters. The whole recipe:
+
+```js
+import { load, perspectiveTransform, transformPoints } from "lenscv";
+import { loadFeatures } from "lenscv/features";
+
+const cv = await load(), f = await loadFeatures();
+const sheet = cv.findSheet(before), other = cv.findSheet(after);
+if (!sheet || !other) throw new Error("The whole sheet must be visible in both photos, on something darker");
+if (sheet.aspect > 1 !== other.aspect > 1) other.corners.push(other.corners.shift()); // one photo shows it lying on its side
+const H = 1400, W = Math.round(H * sheet.aspect), to = [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }];
+
+// 1. View both sheets from straight above, then lay one exactly over the other.
+const a = cv.warpPerspective(before, { matrix: perspectiveTransform(sheet.corners, to), width: W, height: H });
+let b = cv.warpPerspective(after, { matrix: perspectiveTransform(other.corners, to), width: W, height: H });
+const fit = f.align(b, a);                                 // null when there is too little print
+if (fit) b = cv.warpPerspective(b, { matrix: fit.matrix, width: W, height: H });
+
+// 2. `tolerance` and "open" remove what is left along letters, "close" joins the pieces of one change. The edge is left out.
+const mask = cv.threshold(cv.difference(a, b, { tolerance: 2 }), { value: 60 });
+for (let i = 0; i < mask.data.length; i++) { const x = i % W, y = (i - x) / W; if (Math.min(x, y, W - 1 - x, H - 1 - y) < 15) mask.data[i] = 0; }
+const clean = cv.morphology(cv.morphology(mask, { operation: "open", size: 5 }), { operation: "close", size: 15 });
+
+// 3. Boxes in pixels of the photo `before`.
+const back = perspectiveTransform(to, sheet.corners);
+const changes = cv.components(clean).components.map((c) => {
+  const p = transformPoints([[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]) => ({ x: c.x + i * c.width, y: c.y + j * c.height })), back);
+  const x = Math.min(...p.map((q) => q.x)), y = Math.min(...p.map((q) => q.y));
+  return { x, y, width: Math.max(...p.map((q) => q.x)) - x, height: Math.max(...p.map((q) => q.y)) - y };
+});
+```
+
+Changes smaller than about 5 pixels of the straightened sheet (0.4% of its height), pale changes and changes at the edge are not found. If the light differs a lot between the photos, compare `cv.flattenLight(cv.toGray(a))` and the same of `b`; colors are then ignored.
+
 | Function | What it does |
 |---|---|
 | `f.findObjects(image, reference, {max?, minScore?})` | All places of a printed, flat thing. `score` is the share of the reference that is really seen |
 | `f.align(image, reference)` | The matrix that lays `image` over `reference`, or null |
-| `matchOutlines(outlines, reference, {maxDifference?, scale?, mirrored?})` | The outlines with the same shape, with turn, scale and difference |
-| `groupOutlines(outlines, {maxDifference?, sizeTolerance?, sameSize?, mirrored?})` | Kinds and their counts |
+| `matchOutlines(outlines, reference, {maxDifference?, scale?, mirrored?})` | The outlines with the same shape, with turn, scale and difference. Defaults: `maxDifference` 0.015, `mirrored` **false** (a mirrored shape is another kind), any `scale` |
+| `groupOutlines(outlines, {maxDifference?, sizeTolerance?, sameSize?, mirrored?})` | Kinds and their counts, largest first. Defaults: `maxDifference` 0.015, `mirrored` **true** (parts may lie on either side), `sameSize` true with `sizeTolerance` 0.1 |
 | `f.detect(image)`, `f.match(a, b)`, `fitPerspective(matches)` | The single steps, for your own uses |
 
 ## What to know
 
 - The reference of `findObjects` should show only the thing, straight on, filling the picture. The more pattern, the better: check `f.detect(reference).count`. Below about 150, small or tilted copies are missed.
 - Things that share most of their design (the same label in two flavors) can be mixed up. Raise `minScore`.
+- `matchOutlines` and `groupOutlines` work without `loadFeatures()`. They compare the outer outline only: holes inside a part are not seen, so a washer and a disc of the same size count as one kind.
 - Outlines need parts that do not touch, seen from above. Parts that touch come out as one shape of another kind.
 - Shapes that differ by less than 1.5% of their size count as the same: raise or lower `maxDifference`. A hexagon nut and a disc of the same size differ by 2%.
 - It finds shapes and pictures you show it. It does not know what "a bottle" is: for that, use a machine learning model.

@@ -169,7 +169,7 @@ export class LensCV {
     });
   }
 
-  /** Black-and-white for uneven lighting: a pixel becomes 255 when it is brighter than (mean of its size x size neighborhood - offset). */
+  /** Black-and-white for uneven lighting (`size` must be odd, 3 to 255): a pixel becomes 255 when it is brighter than (mean of its size x size neighborhood - offset). */
   adaptiveThreshold(image: ImageLike, o: { size?: number; offset?: number; invert?: boolean } = {}): Image {
     const fn = "adaptiveThreshold", s = source(fn, image, 1), n = s.w * s.h; options(fn, o, ["size", "offset", "invert"]);
     const size = int(fn, "size", o.size ?? 11, 3, 255, true), off = num(fn, "offset", o.offset ?? 2, -255, 255), inv = bool(fn, "invert", o.invert, false);
@@ -178,7 +178,7 @@ export class LensCV {
     });
   }
 
-  /** Grow / shrink bright areas with a rectangle. open = remove small white specks, close = fill small black gaps. */
+  /** Grow / shrink bright areas with a rectangle. open = remove small white specks, close = fill small black gaps. `size` must be odd (default 3). */
   morphology(image: ImageLike, o: { operation: "erode" | "dilate" | "open" | "close"; size?: number | { width: number; height: number } }): Image {
     const fn = "morphology", s = source(fn, image), n = s.d.length; options(fn, o ?? null as never, ["operation", "size"]);
     const z = o.size ?? 3, kx = int(fn, "size", typeof z === "object" && z ? z.width : z as number, 1, 1023, true), ky = int(fn, "size", typeof z === "object" && z ? z.height : z as number, 1, 1023, true);
@@ -252,7 +252,7 @@ export class LensCV {
 
   /**
    * Even out the light on a photo of dark things on bright paper: the paper becomes 200 everywhere and the things keep their relative darkness. Use it before `threshold`.
-   * `size`: pixels, a bit more than the short side of the largest thing (default 40% of the shorter image side). The image should show only the paper, so straighten and crop it first.
+   * `size`: pixels, a bit more than the short side of the largest thing (default 40% of the shorter image side). Best with only the paper in the image. A whole photo works too while the sheet fills about half of it or more; a stretch of table wider than `size` becomes as bright as paper.
    * `darkest` / `brightest` tell how bright the paper was. Below 45, or a ratio under 0.28, results are not reliable.
    */
   flattenLight(image: ImageLike, o: { size?: number } = {}): Image & { darkest: number; brightest: number } { return flattenLight(this, image, o); }

@@ -48,7 +48,7 @@ export class LensCVError extends Error {
   return { w, h, c: c as 1 | 4, d };
 }
 /** @internal */ export function int(fn: string, name: string, v: number, min: number, max: number, odd = false): number {
-  if (!Number.isInteger(v) || v < min || v > max || (odd && v % 2 === 0)) fail("BAD_OPTION", `${fn}: ${name} must be an ${odd ? "odd " : ""}integer from ${min} to ${max}, got ${show(v)}.`);
+  if (!Number.isInteger(v) || v < min || v > max || (odd && v % 2 === 0)) fail("BAD_OPTION", `${fn}: ${name} must be an ${odd ? "odd " : ""}integer from ${min} to ${max}, got ${show(v)}.${odd && Number.isInteger(v) && v > min && v < max ? ` Use ${v - 1} or ${v + 1}.` : ""}`);
   return v;
 }
 /** @internal */ export function num(fn: string, name: string, v: number, min = -Infinity, max = Infinity): number {
