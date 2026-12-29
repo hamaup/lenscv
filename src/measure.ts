@@ -340,6 +340,9 @@ export function measureOnSheet(cv: LensCV, image: ImageLike, o: MeasureOptions):
     for (const q of paleThings(cv, top, k * unit, cover)) {
       const on = parts.map((p, i) => { const r = minAreaRect(raw[i]!); return { i, area: p.area * k * k, away: dist(r.center, q.center), l: r.length, b: r.breadth }; });
       if (on.some(p => p.away < 0.5 * q.length && p.area > 0.5 * q.area || p.area > q.area && p.away < (p.l + q.breadth) / 2)) continue; // measured already
+      // Two colored parts that reach its edge on several sides: only the paper between them, not a white thing with print on it.
+      const near = (a: Point) => q.points.some((b, i) => { const c = q.points[(i + 1) % q.points.length]!, l = dist(b, c) || 1, t = Math.max(0, Math.min(1, ((a.x - b.x) * (c.x - b.x) + (a.y - b.y) * (c.y - b.y)) / l / l)); return Math.hypot(b.x + (c.x - b.x) * t - a.x, b.y + (c.y - b.y) * t - a.y) < 1.5 * unit * k; });
+      if (on.filter(p => shades[p.i]! < 0 && p.area > 0.1 * q.area && raw[p.i]!.filter(near).length > 0.35 * raw[p.i]!.length).length > 1) { unclear = true; continue; }
       const zone = fill(q.points, W, H), drop = new Set(on.filter(p => { let n = 0, z = 0; for (const a of raw[p.i]!) { z++; const x = Math.round(a.x), y = Math.round(a.y); if (x >= 0 && y >= 0 && x < W && y < H && zone[y * W + x]) n++; } return n > 0.25 * z || p.away < 0.5 * q.breadth; }).map(p => p.i));
       const left = <T>(a: T[]) => a.filter((_, i) => !drop.has(i)), sure = left(parts.map((_, i) => unsure.includes(i)));
       for (const a of [parts, raw, soft, shades] as unknown[][]) a.splice(0, a.length, ...left(a));
