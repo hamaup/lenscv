@@ -1,0 +1,7 @@
+// 奥行きを答えの付いた実物の写真で OpenCV と比べる: node stereo-depth.mjs フォルダ
+import fs from 'node:fs';import * as S from '../dist/stereo.js';
+const O=process.argv[2],B=fs.readFileSync(O+'/depth.bin'),J=JSON.parse(fs.readFileSync(O+'/depth.json')),s=await S.loadStereo();let bad=0;
+for(const c of J){const n=c.w*c.h,p=n+3&~3,at=(o,T,k)=>new T(B.buffer.slice(B.byteOffset+c.at+o,B.byteOffset+c.at+o+k)),im=o=>({width:c.w,height:c.h,data:at(o,Uint8Array,n)}),g=at(2*p,Float32Array,4*n),cv=at(2*p+4*n,Float32Array,4*n),l=im(0),r=im(p);let t=performance.now();const q=s.depth(l,r,{min:c.lo,range:c.D});t=performance.now()-t;
+ const rate=f=>{let a=0,k=0,w=0,w1=0;const e=[];for(let i=0;i<n;i++){if(!(g[i]>0)||i%c.w<c.D)continue;/* 左端は本家が答えを出さないので除く */a++;const v=f(i);if(!(v>-1e8))continue;k++;const d=Math.abs(v-g[i]);if(d>2)w++;else e.push(d);if(d>1)w1++}e.sort((x,y)=>x-y);return{'2画素以内の正解%':+(100*(k-w)/a).toFixed(1),'答えのうち外れ%':+(100*w/k).toFixed(1),'1画素で外れ%':+(100*w1/k).toFixed(1),答えた:+(100*k/a).toFixed(1),誤差:+e[e.length>>1].toFixed(2)}},m=rate(i=>q.data[i]),o=rate(i=>cv[i]),ok=m['答えのうち外れ%']<=o['答えのうち外れ%'];if(!ok)bad++;console.log(ok?'○':'×',c.n,c.w,c.h,c.D,'ミリ秒',t|0,'\n 自作',JSON.stringify(m),'\n 本家',JSON.stringify(o));
+ if(process.argv[3])for(const[k,f]of[['mine',i=>q.data[i]],['cv',i=>cv[i]],['gt',i=>g[i]||NaN]])fs.writeFileSync(`${O}/${c.n}_${k}.pgm`,Buffer.concat([Buffer.from(`P5 ${c.w} ${c.h} 255\n`),Buffer.from(Uint8Array.from({length:n},(_,i)=>f(i)>-1e8?Math.max(8,f(i)*255/c.D):0))]))}
+process.exit(bad?1:0);

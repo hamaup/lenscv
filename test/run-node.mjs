@@ -1,0 +1,3 @@
+import * as I from '../dist/index.js';import {scene,parts} from './scene.mjs';import {behave} from './behave.mjs';import {behave2} from './behave2.mjs';import {photo} from './photo.mjs';
+const rss=()=>{globalThis.gc?.();return process.memoryUsage().rss/1048576|0};const r=await behave(I,scene,parts,1);const a=rss();const r2=await behave(I,scene,parts,Number(process.argv[2]??1000));const b=rss();r2.push(...await behave2(I,scene,parts,photo));
+for(const [ok,n,x] of r2)if(!ok||process.argv.includes('-v')||/寸法|1080p/.test(n))console.log(ok?'○':'×',n,x);console.log('Node',r2.filter(x=>x[0]).length+'/'+r2.length,`メモリ ${a}→${b}MB`);process.exit(r2.every(x=>x[0])&&b-a<200?0:1);

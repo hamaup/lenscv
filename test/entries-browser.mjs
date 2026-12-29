@@ -1,0 +1,11 @@
+// 新しい入口が本物のChromeで動くか: node entries-browser.mjs
+import fs from 'node:fs';import http from 'node:http';import {createRequire} from 'node:module';const {chromium}=createRequire(process.env.PLAYWRIGHT??'/opt/node-tools/node_modules/')('playwright-core');
+const root=new URL('..',import.meta.url),s=http.createServer((q,r)=>{if(q.url==='/'){r.setHeader('content-type','text/html');return r.end('<!doctype html>')}try{const b=fs.readFileSync(new URL('.'+q.url,root));r.setHeader('content-type','text/javascript');r.end(b)}catch{r.statusCode=404;r.end()}}).listen(0);await new Promise(r=>s.once('listening',r));
+const b=await chromium.launch({executablePath:process.env.CHROME??'/usr/bin/google-chrome'}),p=await b.newPage(),er=[];p.on('pageerror',e=>er.push(String(e)));await p.goto('http://localhost:'+s.address().port);
+const r=await p.evaluate(async()=>{const o={},T=(n,f)=>f().then(v=>o[n]=v,e=>o[n]='エラー '+e),w=320,h=240,c=new OffscreenCanvas(w+20,h),g=c.getContext('2d');let q=7;const R=()=>(q=Math.imul(q,1103515245)+12345&0x7fffffff)/0x7fffffff;for(let i=0;i<500;i++){g.fillStyle=`hsl(${R()*360} 80% ${R()*90}%)`;g.fillRect(R()*w,R()*h,5+R()*30,5+R()*30)}const a=g.getImageData(10,0,w,h),d=g.getImageData(18,0,w,h);
+ await T('camera',async()=>{const C=await import('/dist/camera.js'),k=await C.loadCamera(),l={width:w,height:h,fx:300,fy:300,cx:159.5,cy:119.5,distortion:[-.2,0,0,0,0]};return (await k.undistort(a,l)).image?.width===w||!!k.undistort(a,l)});
+ await T('features',async()=>{const F=await import('/dist/features.js'),k=await F.loadFeatures(),m=k.align(d,a);return !!m});
+ await T('motion',async()=>{const M=await import('/dist/motion.js'),k=await M.loadMotion(),m=k.motionBetween(a,d);return Math.abs(m.dx+8)<.1});
+ await T('stereo',async()=>{const S=await import('/dist/stereo.js'),k=await S.loadStereo(),m=k.depth(a,d,{range:32});return Math.abs(m.data[120*w+200]-8)<.3});
+ await T('ai',async()=>{const A=await import('/dist/ai.js'),t=A.toTensor(a,{width:640,height:640});return t.dims.join()==='1,3,640,640'});return o});
+let bad=er.length;for(const[k,v]of Object.entries(r)){if(v!==true)bad++;console.log(v===true?'○':'×',k,v)}if(er.length)console.log(er);await b.close();s.close();process.exit(bad?1:0);

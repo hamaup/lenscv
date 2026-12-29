@@ -1,0 +1,12 @@
+// ゆがんだレンズの写真で、直す前と後の測定誤差: node bent.mjs [枚数] [種類0-2]
+import {photo} from './photo.mjs';import {judge} from './light.mjs';import * as I from '../dist/index.js';import * as C from '../dist/camera.js';
+const cv=await I.load(),cam=await C.loadCamera(),n=+(process.argv[2]??30),SW=297,SH=210;let bad=0;
+function bend(im,l){const {width:w,height:h,data:s}=im,G=8,gw=Math.ceil(w/G)+2,gh=Math.ceil(h/G)+2,P=[];for(let j=0;j<gh;j++)for(let i=0;i<gw;i++)P.push({x:i*G,y:j*G});const q=P.map(p=>{try{return C.undistortPoints([p],l)[0]}catch{return{x:-9,y:-9}}}),o=new Uint8ClampedArray(s.length);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=x/G|0,j=y/G|0,a=x/G-i,b=y/G-j,k=j*gw+i,L=c=>(q[k][c]*(1-a)+q[k+1][c]*a)*(1-b)+(q[k+gw][c]*(1-a)+q[k+gw+1][c]*a)*b,X=Math.min(w-1.001,Math.max(0,L('x'))),Y=Math.min(h-1.001,Math.max(0,L('y'))),u=X|0,v=Y|0,f=X-u,g=Y-v;for(let c=0;c<4;c++){const p=4*(v*w+u)+c;o[4*(y*w+x)+c]=(s[p]*(1-f)+s[p+4]*f)*(1-g)+(s[p+4*w]*(1-f)+s[p+4*w+4]*f)*g+.5}}return{width:w,height:h,data:o}}
+const off=(m,parts)=>{const e=[];for(const p of parts){let b=null;for(const f of[0,1]){const x=f?SW-p.cx:p.cx,y=f?SH-p.cy:p.cy;for(const q of m.parts){const d=Math.hypot(q.center.x-x,q.center.y-y),l=Math.max(p.w,p.h),s=Math.min(p.w,p.h),r=100*Math.max(Math.abs(q.length-l)/l,Math.abs(q.breadth-s)/s);if(d<12&&r<40&&(b===null||r<b))b=r}}if(b!==null)e.push(b)}return e};
+const med=a=>a.length?+[...a].sort((x,y)=>x-y)[a.length>>1].toFixed(2):null;
+for(const [name,k1] of [['ウェブカメラくらい',-.08],['超広角・アクションカメラくらい',-.25],['糸巻き型',.08]].filter((_,i)=>process.argv[3]===undefined||i===+process.argv[3])){const W={},A=[],B=[],Z=[];let sa=0,sb=0,sz=0,ok=0;
+ for(let i=0;i<n;i++){const p=photo(i,{drop:.2,shadow:1,fill:.6}),{width:w,height:h}=p.image,f=Math.max(w,h)*.8,l={width:w,height:h,fx:f,fy:f,cx:(w-1)/2,cy:(h-1)/2,distortion:[k1,-k1*.15,0,0,0]},im=bend(p.image,l),S={sheet:{width:SW,height:SH}};
+  const z=cv.measureOnSheet(p.image,S),a=cv.measureOnSheet(im,S),r=cam.undistort(im,{...l,fx:f*1.003,fy:f*1.003},{fit:'all'}),b=cv.measureOnSheet(r,S);Z.push(...off(z,p.parts));A.push(...off(a,p.parts));B.push(...off(b,p.parts));const J=m=>m.reliable&&!judge(m,p.parts).ok;sz+=J(z);sa+=J(a);sb+=J(b);ok+=b.reliable;for(const c of new Set(b.warnings.map(w=>w.code)))W[c]=(W[c]??0)+1}
+ const pass=med(B)<=med(A)/2&&sb===0;bad+=!pass;console.log(pass?'○':'×','6',name,{枚数:n,'ゆがみなしの誤差%':med(Z),'直す前%':med(A),'直した後%':med(B),'警告なしの間違い 直す前':sa,直した後:sb,直した後に警告なし:ok,警告:JSON.stringify(W)})}
+process.exit(bad?1:0);

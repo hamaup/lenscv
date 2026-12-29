@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<!-- LensCV, MIT License, Copyright (c) 2026 hamaup. Contains parts derived from OpenCV 4.12.0, changed. Apache License 2.0: https://github.com/opencv/opencv/blob/4.12.0/LICENSE -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>紙の上の寸法測定</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--tape:light-dark(#ffd21f,#e9bd12);--ink:#17150e;--bg:light-dark(#fff,#1b1a16);--text:light-dark(#17150e,#f3efe2);--soft:light-dark(#5d584a,#bdb6a1);--line:light-dark(#d9d4c4,#45412f);--red:light-dark(#c4210f,#ff8a78);--warn:light-dark(#fff0ed,#3a1e19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip}
+header{background:var(--tape);color:var(--ink);padding:22px max(4vw,16px) 40px;position:relative}
+header::after{content:"";position:absolute;inset:auto 0 0;height:26px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 50px) 0 100%/100% 24px no-repeat,repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 10px) 0 100%/100% 12px no-repeat}
+h1{font-size:clamp(27px,7vw,42px);line-height:1.2;margin:0;letter-spacing:.01em}
+header p{margin:6px 0 0;max-width:44em}
+main{max-width:1180px;margin:auto;padding:20px max(4vw,16px) 56px}
+.work{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.work{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center}
+.pick,button,select{min-height:48px;border-radius:6px;font:inherit;font-weight:700;padding:0 18px;border:2px solid var(--text);background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center}
+.pick{background:var(--tape);color:var(--ink);border-color:var(--ink);position:relative}
+.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer}
+label.size{display:inline-flex;align-items:center;gap:8px}select{padding:0 10px;background:var(--bg)}
+:is(button,select):focus-visible,.pick:focus-within{outline:3px solid var(--red);outline-offset:2px}
+canvas{display:block;width:100%;height:auto;border-radius:4px;background:var(--line)}
+#say{margin:10px 0 0;font-weight:700}
+#warn{list-style:none;margin:12px 0 0;padding:0}#warn li{background:var(--warn);border-radius:6px;padding:12px 14px;margin-top:8px}#warn b{color:var(--red);display:block}
+h2{font-size:21px;line-height:1.35;margin:0 0 8px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:baseline}th{font-size:14px;color:var(--soft);font-weight:600;white-space:nowrap}td.n{width:2.4em;font-weight:700}td.v{font-size:20px;font-weight:700}td.v small{font-size:13px;font-weight:400;color:var(--soft)}td.r,th.r{text-align:right}
+.note{color:var(--soft);font-size:14px;margin:8px 0 0}
+section.more{margin-top:44px;display:grid;gap:36px 48px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+ul.tips{margin:0;padding-left:1.3em}ul.tips li{margin:6px 0}
+#copied{margin-left:10px}
+</style>
+</head>
+<body>
+<header><h1>紙の上の寸法測定</h1><p>A4の白い紙に置いた物を、スマホで斜めから1枚撮るだけで測ります。写真はこの端末の中だけで計算し、どこにも送りません。</p></header>
+<main>
+<div class="work">
+ <div>
+  <div class="bar"><label class="pick">写真を撮る・選ぶ<input type="file" id="file" accept="image/*"></label><button id="sample" type="button">見本に戻す</button>
+  <label class="size">紙 <select id="paper"><option value="297x210">A4</option><option value="210x148">A5</option><option value="420x297">A3</option><option value="257x182">B5</option><option value="279.4x215.9">レター</option></select></label>
+  <label class="size"><input type="checkbox" id="ruler"> 横にカードを置いた(物差しにする)</label></div>
+  <canvas id="view" width="1600" height="1200" role="img" aria-label="測る写真"></canvas>
+  <p id="say" role="status">準備しています…</p>
+  <ul id="warn"></ul>
+ </div>
+ <div>
+  <h2 id="head">測った結果</h2>
+  <table><thead><tr><th>番</th><th>大きさ</th><th class="r" id="extra"></th></tr></thead><tbody id="rows"></tbody></table>
+  <p class="note" id="foot"></p>
+  <div class="bar" style="margin-top:16px"><button id="copy" type="button">結果をコピー</button><span id="copied" role="status"></span></div>
+ </div>
+</div>
+<section class="more">
+ <div><h2>うまく測るには</h2><ul class="tips"><li>紙の四隅がすべて写るように撮る</li><li>折り目や反りのない紙を平らに置く。四隅が5mm浮くと、約30cmの高さから撮ったとき物が2%ほど小さく出ます</li><li>もっと正確に測るには、測る物のすぐ横に、銀行やクレジットのカード(85.6×54.0mm)を置き、「横にカードを置いた」に印を付ける。カードを基準に寸法を直すので、紙の大きさがA4と少し違っても測れます。白いカードは縁がはっきりしないので、物差しには向きません。カードの番号は、裏返しても文字の凹凸で読めることがあります。写真はこの端末の外に送りませんが、人に見せるときは気を付けてください</li><li>紙より暗い机や床の上で撮る。白い机では紙を見つけられません</li><li>黒や紺、赤など、白とはっきり違う色の平らな物がいちばん正確。絵柄があっても測れます</li><li>白い物は、四角か丸で、2cm以上の物なら測れることがあります。縁が弱いので必ず注意が出ます。線が縁に合っているか見てください</li><li>物どうしは離して置く。触れていたり、すきまが0.5mmもなかったりすると、1つの物として測ります</li><li>影が薄くなる明るい場所で撮る。物のすぐ横に濃い影があると、1mmほど大きく測ることがあります</li><li>紙の種類(A4など)を正しく選ぶ。A3・A4・A5・B5は形が同じなので、間違えても注意が出ません</li><li>とても濃い影や、縁だけ光る金属は、注意が出ないまま寸法がずれることがあります。線が縁に合っているか見てください</li><li>厚みのある物は、斜めから撮ると実際より大きく出ます。真上に近い所から撮ってください</li><li>撮った写真は切り抜かずに、そのまま選ぶ</li></ul></div>
+ <div><h2>この端末での速さ</h2><p class="note" style="margin-top:0">1920×1080の画像で、処理を1つずつ動かして測ります。数秒かかります。</p><button id="bench" type="button">速さを測る</button><table style="margin-top:10px"><tbody id="speed"></tbody></table></div>
+</section>
+</main>
+<script src="lenscv.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),view=$('view'),ctx=view.getContext('2d',{willReadFrequently:true}),MAX=2000;
+const TRUE=[[60,35],[50,50],[40,40],[46,28],[90,12],[26,26]]; // 見本の本当の寸法(mm)
+const WARN={
+ SHEET_NOT_FOUND:['紙が見つかりません','四隅がすべて写っているか、紙より暗い場所に置いているかを確かめて、撮り直してください。'],
+ SHEET_SHAPE:['紙の形が合いません','A4に見えて少し大きさの違う紙(郵便物や書類など)、紙の種類の選び間違い、写真の切り抜き、紙を横切る濃い影が考えられます。A3・A4・A5・B5は形が同じなので、選び間違えても気づけません。寸法は信用しないでください。横にカードを置いて物差しにすると、少し大きさの違う紙でも測れます。'],
+ SHEET_NOT_FLAT:['紙が平らではありません','紙の縁が曲がって写っています。反った紙の上では寸法が数%ずれます。平らな紙に替えて撮り直してください。カードを置いても、この曲がりは直しきれません。'],
+ TOO_DARK:['紙に暗すぎる所があります','明かりを足すか、影をどけて撮り直してください。'],
+ TOO_BRIGHT:['紙が白く飛んでいます','明かりを弱めるか、カメラの明るさを下げてください。物が小さく測られることがあります。'],
+ LOW_RESOLUTION:['紙が小さく写りすぎています','近づいて、紙が画面いっぱいになるように撮ってください。'],
+ LIGHT_TOO_UNEVEN:['明るさの差が大きすぎます','暗い側から光を足すか、紙の向きを変えてください。'],
+ PARTS_UNCLEAR:['白っぽい物か、くっきりした影があります','白い物は、四角か丸なら外側を探して測りますが、見つからないこともあります。印刷された文字や影だけを測っていないか、線の位置を見てください。確かに測りたいときは、色のはっきりした物に替えて、影をなくして撮り直してください。'],
+ SIZE_UNCERTAIN:['縁がはっきりしない物があります','影がついているか、白っぽい縁や灰色の部分があるか、ぼけているか、細すぎるか、ほかの物に近すぎるか、浮いた紙の端の近くにあります。赤い線が物の縁に合っているか見てください。物に模様や光る所があるときも出ます。'],
+ PART_AT_EDGE:['紙の端にかかっている物か影があります','端にかかった物は測っていません。測りたい物なら、紙の内側へ動かして撮り直してください。影だけなら、そのままでかまいません。'],
+ RULER_NOT_FOUND:['物差しにするカードが見つかりません','カードで直していない寸法です。白くないカードを、ほかの物から離して平らに置いてください。紙の種類の選び間違いでも出ます。カードを置いていないときは「横にカードを置いた」の印を外してください。'],
+ RULER_UNCLEAR:['カードを物差しとして信用できません','カードの縁に影や光る所があるか、カードに似た物が2つあるか、紙の種類が違います。1枚だけにして、影をどけて撮り直してください。']};
+let cv,photo=null,last=null,run=0;
+const wait=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const round=p=>4*Math.PI*p.area/p.perimeter**2>.97&&p.length/p.breadth<1.05;
+const size=p=>round(p)?`直径 ${((p.length+p.breadth)/2).toFixed(1)}`:`${p.length.toFixed(1)} × ${p.breadth.toFixed(1)}`;
+async function open(src){ // 縦横の向きを直し、大きな写真は縮めて読み込む
+ let im,free=()=>{};
+ try{im=await createImageBitmap(src,{imageOrientation:'from-image'});free=()=>im.close()}
+ catch{const u=URL.createObjectURL(src);try{im=new Image();im.src=u;await im.decode()}finally{URL.revokeObjectURL(u)}}
+ const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;if(!w||!h)throw Error('empty');
+ const k=Math.min(1,MAX/Math.max(w,h));view.width=Math.max(1,Math.round(w*k));view.height=Math.max(1,Math.round(h*k));ctx.imageSmoothingQuality='high';ctx.drawImage(im,0,0,view.width,view.height);free();
+ return{image:ctx.getImageData(0,0,view.width,view.height),w,h}}
+function draw(m){const u=view.width/Math.max(320,view.clientWidth||320);ctx.putImageData(photo.image,0,0);ctx.lineJoin='round';
+ const path=(p,c,w)=>{ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q.x+.5,q.y+.5):ctx.moveTo(q.x+.5,q.y+.5));ctx.closePath();ctx.strokeStyle=c;ctx.lineWidth=w*u;ctx.stroke()};
+ if(m.sheet)path(m.sheet,'#ffd21f',3);const unsure=new Set(m.warnings.filter(w=>w.part!=null).map(w=>w.part));
+ m.parts.forEach((p,i)=>{path(p.corners,'rgba(255,255,255,.75)',1);path(p.outline,unsure.has(i)?'#ff3b21':'#ffd21f',2.5)});
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`700 ${15*u}px sans-serif`;
+ m.parts.forEach((p,i)=>{const x=p.corners.reduce((a,q)=>a+q.x,0)/4,y=Math.max(13*u,Math.min(...p.outline.map(q=>q.y))-14*u);ctx.beginPath();ctx.arc(x,y,12*u,0,7);ctx.fillStyle='#ffd21f';ctx.fill();ctx.fillStyle='#17150e';ctx.fillText(i+1,x,y+u*.5)})}
+function show(m,ms,read){const isSample=photo.sample&&$('paper').value==='297x210';draw(m);
+ $('rows').replaceChildren(...m.parts.map((p,i)=>{const r=el('tr');r.append(el('td',i+1,'n'));const v=el('td',size(p),'v');v.append(' ',el('small',m.ruler===i?'mm 物差しにしたカード':'mm'));r.append(v);let x=`±${Math.max(.1,p.uncertainty).toFixed(1)}`;if(isSample){const t=TRUE.reduce((a,b)=>Math.hypot(b[0]-p.length,b[1]-p.breadth)<Math.hypot(a[0]-p.length,a[1]-p.breadth)?b:a);x=t[0]===t[1]?`${t[0]}`:`${t[0]} × ${t[1]}`}r.append(el('td',x,'r'));return r}));
+ $('extra').textContent=m.parts.length?isSample?'本当の寸法':'縁のあいまいさ':'';
+ const codes=[...new Set(m.warnings.map(w=>w.code))].sort((a,b)=>(b==='PARTS_UNCLEAR')-(a==='PARTS_UNCLEAR'));$('warn').replaceChildren(...codes.map(c=>{const l=el('li'),n=m.warnings.filter(w=>w.code===c&&w.part!=null).map(w=>w.part+1);l.append(el('b',(WARN[c]?.[0]??c)+(n.length?`(${n.join('、')}番)`:'')),el('span',WARN[c]?.[1]??''));return l}));
+ $('say').textContent=!m.sheet?'測れませんでした。':!m.parts.length?'紙は見つかりましたが、測れる物がありません。紙よりはっきり暗い物を置いてください。':m.reliable?`${m.parts.length}個を測りました。${m.ruler!=null?'カードを基準に寸法を直しました。':''}`:`${m.parts.length}個を測りましたが、下の注意を見てください。`;
+ $('head').textContent=photo.sample?'見本を測った結果':'測った結果';
+ $('foot').textContent=`計算 ${ms.toFixed(0)}ミリ秒、写真の読み込み ${read.toFixed(0)}ミリ秒(${photo.w}×${photo.h}${photo.w!==photo.image.width?`を${photo.image.width}×${photo.image.height}に縮小`:''})。`+(isSample?'見本はコンピューターで作った写真です。':'縁のあいまいさは、ぼけや影による幅です。撮り方による誤差は含みません。');
+ view.setAttribute('aria-label',m.parts.map((p,i)=>`${i+1}番 ${size(p)}ミリ`).join('、')||'測る写真');last={m,ms,read}}
+async function measure(){const me=++run;if(!photo||!cv)return;$('say').textContent='測っています…';await wait();if(me!==run)return;const [a,b]=$('paper').value.split('x').map(Number),t=performance.now();
+ try{const m=cv.measureOnSheet(photo.image,{sheet:{width:a,height:b},...($('ruler').checked?{ruler:'card'}:{})});show(m,performance.now()-t,photo.read)}catch(e){clear('計算できませんでした。もう少し小さな写真で試してください。('+(e.code||e.message)+')')}}
+function clear(text){$('rows').replaceChildren();$('warn').replaceChildren();$('extra').textContent=$('foot').textContent='';$('say').textContent=text;last=null}
+async function load(src,sample){const me=++run;$('say').textContent='写真を読み込んでいます…';await wait();const t=performance.now();
+ try{const p=await open(src);if(me!==run)return;photo={...p,sample,read:performance.now()-t}}catch{if(me===run){const old=photo&&last?.m.parts.length;if(photo&&last)draw(last.m);$('say').textContent='このファイルは写真として開けませんでした。JPEGかPNGの写真を選んでください。'+(old?'下の表は、前の写真の結果です。':'')}return}
+ await measure()}
+const SAMPLE=()=>fetch('sample.jpg').then(r=>{if(!r.ok)throw 0;return r.blob()});
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)load(f,false)};
+$('sample').onclick=()=>{$('ruler').checked=false;$('paper').value='297x210';SAMPLE().then(b=>load(b,true),()=>{$('say').textContent='見本を読み込めませんでした。写真を選んでください。'})};
+$('paper').onchange=$('ruler').onchange=measure;
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)load(f,false)});
+let speed='';
+$('copy').onclick=async()=>{if(!last){$('copied').textContent='まだ結果がありません';return}const p=last.m.parts,t=[`紙の上の寸法測定${photo.sample?'(見本)':''} 紙 ${$('paper').value}mm${last.m.ruler!=null?' カード基準':''}`,...p.map((q,i)=>`${i+1}: ${size(q)} mm(±${Math.max(.1,q.uncertainty).toFixed(1)})`),last.m.warnings.length?'注意: '+[...new Set(last.m.warnings.map(w=>WARN[w.code]?.[0]??w.code))].join('、'):'注意なし',`計算 ${last.ms.toFixed(0)}ms / 読み込み ${last.read.toFixed(0)}ms / 写真 ${photo.w}×${photo.h}`,speed,navigator.userAgent].filter(Boolean).join('\n');
+ try{await navigator.clipboard.writeText(t);$('copied').textContent='コピーしました'}catch{$('copied').textContent='コピーできませんでした'}};
+$('bench').onclick=async()=>{if(!cv)return;const b=$('bench');b.disabled=true;b.textContent='測っています…';const W=1920,H=1080,im={width:W,height:H,data:new Uint8ClampedArray(W*H*4)};for(let i=0;i<W*H;i++){const x=i%W,y=i/W|0,v=128+60*Math.sin(x/37)*Math.cos(y/29)+((x*7^y*13)&31);im.data[4*i]=v;im.data[4*i+1]=v*.9;im.data[4*i+2]=255-v;im.data[4*i+3]=255}
+ const g=cv.toGray(im),h=cv.gaussianBlur(g),T={width:64,height:64,channels:1,data:new Uint8Array(4096)};for(let y=0;y<64;y++)T.data.set(g.data.subarray((400+y)*W+900,(400+y)*W+964),y*64);
+ const jobs=[['白黒の濃淡にする',()=>cv.toGray(im)],['ぼかす(カラー)',()=>cv.gaussianBlur(im)],['半分に縮める',()=>cv.resize(im,{width:960,height:540,method:'area'})],['輪郭の線を出す',()=>cv.canny(g,{low:50,high:150})],['傾きを直す',()=>cv.warpPerspective(im,{matrix:[1.1,.08,-60,.04,1.2,-40,.00005,.00009,1],width:W,height:H})],['色で探す',()=>cv.colorMask(im,{hue:[200,260]})],['2枚の違いを見つける',()=>cv.difference(g,h)],['同じ形を探す(64×64)',()=>cv.matchTemplate(g,T)]],out=[];
+ for(const [n,f] of jobs){await wait();for(let i=0;i<3;i++)f();const t=[];for(let i=0;i<7;i++){const a=performance.now();f();t.push(performance.now()-a)}out.push([n,t.sort((a,b)=>a-b)[3]]);$('speed').replaceChildren(...out.map(([n,v])=>{const r=el('tr');r.append(el('td',n),el('td',`${v.toFixed(1)} ミリ秒`,'r'));return r}))}
+ speed='速さ(1080p) '+out.map(([n,v])=>`${n} ${v.toFixed(1)}ms`).join('、');b.disabled=false;b.textContent='もう一度測る'};
+(async()=>{try{cv=await LensCV.load()}catch(e){$('say').textContent='この端末のブラウザーでは動きません。iPhoneはiOS 16.4以降、Androidは新しいChromeで開いてください。('+(e.message||e)+')';return}
+ if(run===0)$('sample').click();else if(photo)measure();else $('say').textContent='写真を選んでください。'})();
+}
+</script>
+</body>
+</html>

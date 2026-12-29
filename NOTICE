@@ -1,0 +1,38 @@
+LensCV contains code derived from OpenCV 4.12.0 (https://github.com/opencv/opencv).
+Copyright (C) 2000-2022, Intel Corporation, all rights reserved.
+Copyright (C) 2009-2011, Willow Garage Inc., all rights reserved.
+Copyright (C) 2015-2023, OpenCV Foundation, all rights reserved.
+Copyright (C) 2008-2016, Itseez Inc., all rights reserved.
+Other copyright holders of OpenCV are listed in THIRD_PARTY_LICENSES.
+OpenCV is licensed under the Apache License 2.0. Its full text and the notices of the original files are in THIRD_PARTY_LICENSES.
+
+The parts below follow OpenCV's source closely and were changed (rewritten in C with WebAssembly SIMD, or in TypeScript).
+Paths on the right are inside modules/imgproc/src/ of OpenCV.
+
+  src/core.c   contours (following a border)               contours.cpp (icvFetchContour), contours_new.cpp
+  src/core.c   canny (edge direction and comparisons)      canny.cpp
+  src/core.c   otsu (search for the threshold)             thresh.cpp (getThreshVal_Otsu)
+  src/find.c   span (input range of each output pixel)     resize.cpp (computeResizeAreaTab)
+  src/find.c   corr (final division and its limits)        templmatch.cpp (common_matchTemplate)
+  src/find.c   color (RGB to HSV)                          color_hsv.simd.hpp (RGB2HSV_f)
+  src/index.ts approxPolygon                               approx.cpp (approxPolyDP_)
+  src/index.ts gaussianWeights                             smooth.dispatch.cpp (getGaussianKernelFixedPoint_ED)
+
+These parts use the same numeric definitions, so that results match. They were not compared line by line and are listed to be safe.
+
+  src/core.c   resize (positions and weights)              resize.cpp
+  src/core.c   warp (1/32 pixel positions, weights)        imgwarp.cpp
+  src/camera.c   undistort (1/32 pixel positions, formula)   ../../calib3d/src/undistort.simd.hpp, imgwarp.cpp
+  src/features.c detect, dirs, describe (default values)     ../../features2d/src/sift.simd.hpp, sift.dispatch.cpp
+  src/motion.c   track (edge weights, when to stop)          ../../video/src/lkpyramid.cpp
+  src/motion.c   half, corner                                pyramids.cpp, corner.cpp
+  src/stereo.c   best (test against the second best shift)   ../../calib3d/src/stereosgbm.cpp
+
+These parts were written from published papers:
+
+  src/features.c   D. G. Lowe, Distinctive image features from scale-invariant keypoints, 2004
+  src/tracker.ts   J. F. Henriques et al., High-speed tracking with kernelized correlation filters, 2015
+  src/stereo.c     H. Hirschmueller, Stereo processing by semiglobal matching and mutual information, 2008
+  src/space.ts     D. Nister, An efficient solution to the five-point relative pose problem, 2004
+
+LensCV itself is under the MIT License (see LICENSE). The parts related to OpenCV stay under OpenCV's terms as well.

@@ -1,0 +1,54 @@
+{
+  "name": "lenscv",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Measure flat objects in millimeters from one photo, plus image processing, in the browser and Node. Core 49 KB gzipped, no dependencies.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./camera": {
+      "types": "./dist/camera.d.ts",
+      "default": "./dist/camera.js"
+    },
+    "./features": {
+      "types": "./dist/features.d.ts",
+      "default": "./dist/features.js"
+    },
+    "./motion": {
+      "types": "./dist/motion.d.ts",
+      "default": "./dist/motion.js"
+    },
+    "./stereo": {
+      "types": "./dist/stereo.d.ts",
+      "default": "./dist/stereo.js"
+    },
+    "./ai": {
+      "types": "./dist/ai.d.ts",
+      "default": "./dist/ai.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "docs",
+    "README.md",
+    "README.ja.md",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_LICENSES"
+  ],
+  "scripts": {
+    "build": "sh build.sh",
+    "test": "sh test.sh",
+    "bench": "node bench/bench.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hamaup/lenscv.git"
+  }
+}
