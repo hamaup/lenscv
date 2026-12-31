@@ -35,6 +35,8 @@ An image is a plain object `{ width, height, channels?, data }`: `channels` is 1
 
 `ctx` is the 2D context of a canvas that the photo was drawn on. For a whole page, from choosing the photo to showing the sizes, copy [examples/code/en/measure.html](examples/code/en/measure.html).
 
+**With an AI assistant,** give it [this guide](skills/measuring-from-photos/SKILL.md): how to measure from a photo, with a script to run and what to check. It is in the format of Agent Skills.
+
 **Without npm or a bundler,** import from a CDN. This works even in an HTML file opened by double-clicking:
 
 ```html

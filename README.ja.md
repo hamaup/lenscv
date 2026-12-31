@@ -32,6 +32,8 @@ if (!result.reliable) console.warn(result.warnings);            // 使う人に�
 
 `ctx` は、写真を描いた canvas の 2D コンテキストです。写真を選ぶ所から寸法を出す所までの、そのまま動くページは [examples/code/ja/measure.html](examples/code/ja/measure.html) にあります。
 
+**AIに使わせるときは、** [AI向けの手引き](skills/measuring-from-photos/SKILL.md)(英語)を渡してください。写真から測る手順、そのまま動くコード、確かめる所が書いてあります。
+
 **何も入れずに使うときは、** 配信サイトから直接読み込めます。ダブルクリックで開いたHTMLファイルでも動きます。
 
 ```html
