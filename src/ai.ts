@@ -14,7 +14,7 @@ export interface Detection extends Rect {
   /** For models that cut things out: pass the detection to `maskOf`. */
   cutout?: Cutout;
 }
-/** @internal */ export interface Cutout { parts: Float32Array; tensor: Tensor; fit: Fit }
+/** What `maskOf` needs from the model. Pass it on as it is. */ export interface Cutout { parts: Float32Array; tensor: Tensor; fit: Fit }
 /** What runtimes such as ONNX Runtime Web give and take. */
 export interface Tensor { data: ArrayLike<number | bigint>; dims?: readonly number[]; shape?: readonly number[] }
 /** How the photo was laid into the model's picture. */

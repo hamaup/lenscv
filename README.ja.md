@@ -16,7 +16,7 @@
 ## 使い始める
 
 ```sh
-npm install github:hamaup/lenscv
+npm install lenscv
 ```
 
 まだ試作版なので、使い方は変わることがあります。
@@ -36,7 +36,7 @@ if (!result.reliable) console.warn(result.warnings);            // 使う人に�
 
 ```html
 <script type="module">
-import { load } from "https://cdn.jsdelivr.net/gh/hamaup/lenscv@75b617247278492dabd3444bcb20bd93e6250482/dist/index.js";
+import { load } from "https://cdn.jsdelivr.net/npm/lenscv@0.1.0/dist/index.js";
 const cv = await load();
 </script>
 ```

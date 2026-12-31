@@ -18,7 +18,7 @@ mkdir -p dist/out
 esbuild dist/index.js dist/camera.js dist/features.js dist/motion.js dist/stereo.js dist/ai.js --banner:js="$NOTE" --bundle --splitting --minify --format=esm --outdir=dist/out --chunk-names=shared-[hash] --log-level=error
 esbuild dist/index.js --banner:js="$NOTE" --bundle --minify --legal-comments=none --format=iife --global-name=LensCV --outfile="$D/demo/lenscv.js" --log-level=error # 見本ページ用
 [ -d "$D/demo2" ] && cp "$D/demo/lenscv.js" "$D/demo2/lenscv.js"
-rm -f dist/*.js dist/*.wasm dist/wasm.d.ts dist/*-wasm.d.ts dist/fit.d.ts dist/outline.d.ts dist/tracker.d.ts dist/space.d.ts dist/pale.d.ts; mv dist/out/* dist/; rmdir dist/out
+rm -f dist/*.js dist/*.wasm dist/wasm.d.ts dist/*-wasm.d.ts dist/outline.d.ts dist/tracker.d.ts dist/space.d.ts dist/pale.d.ts; mv dist/out/* dist/; rmdir dist/out
 for f in index camera features motion stereo ai; do echo "$f: gzip $(cat dist/$f.js $(grep -o 'shared-[A-Z0-9]*\.js' dist/$f.js | sort -u | sed 's,^,dist/,') | gzip -9c | wc -c) bytes"; done
 [ -d "$D/demo2" ] && esbuild demo2/extra.src.js --banner:js="$NOTE" --bundle --minify --legal-comments=none --format=iife --global-name=LensMore --outfile="$D/demo2/lenscv-extra.js" --log-level=error # 見本ページ用
 true

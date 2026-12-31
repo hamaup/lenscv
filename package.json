@@ -1,7 +1,6 @@
 {
   "name": "lenscv",
-  "version": "0.1.0-alpha.0",
-  "private": true,
+  "version": "0.1.0",
   "license": "MIT",
   "description": "Measure flat objects in millimeters from one photo, plus image processing, in the browser and Node. Core 49 KB gzipped, no dependencies.",
   "type": "module",
@@ -50,5 +49,27 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/hamaup/lenscv.git"
+  },
+  "keywords": [
+    "image-processing",
+    "computer-vision",
+    "opencv",
+    "measurement",
+    "measure",
+    "photo",
+    "perspective",
+    "document-scanner",
+    "contour",
+    "threshold",
+    "template-matching",
+    "color-detection",
+    "wasm",
+    "browser",
+    "typescript"
+  ],
+  "author": "hamaup",
+  "homepage": "https://hamaup.github.io/lenscv/",
+  "bugs": {
+    "url": "https://github.com/hamaup/lenscv/issues"
   }
 }

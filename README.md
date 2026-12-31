@@ -15,7 +15,7 @@
 ## Quick start
 
 ```sh
-npm install github:hamaup/lenscv
+npm install lenscv
 ```
 
 This is an early preview: the API may still change.
@@ -39,7 +39,7 @@ An image is a plain object `{ width, height, channels?, data }`: `channels` is 1
 
 ```html
 <script type="module">
-import { load } from "https://cdn.jsdelivr.net/gh/hamaup/lenscv@75b617247278492dabd3444bcb20bd93e6250482/dist/index.js";
+import { load } from "https://cdn.jsdelivr.net/npm/lenscv@0.1.0/dist/index.js";
 const cv = await load();
 </script>
 ```
