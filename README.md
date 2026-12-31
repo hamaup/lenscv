@@ -6,6 +6,8 @@
 
 **[Try it in your browser](https://hamaup.github.io/lenscv/examples/en.html)**: measure things, straighten a document, keep one color. Each example comes with a complete page to copy.
 
+**[Free tool: measure size from a photo](https://converter.damaha-labo.site/en/length/measure-from-photo/)**: if you only want to measure something, use this page. It runs on LensCV.
+
 *Computer-made sample. True sizes: 60 x 35, 50 (round), 40 x 40, 26 (round), 90 x 12 and 46 x 28 mm.*
 
 - **Small: 49 KB gzipped, no dependencies.** Further fields are [separate entries](#separate-entries-experimental) that load only when used. Runs in browsers, Web Workers and Node. It sends nothing anywhere.
