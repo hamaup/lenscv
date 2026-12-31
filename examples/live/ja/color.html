@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>1つの色だけを残す</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.6 system-ui, sans-serif; }
+  body { margin: 16px; }
+  [hidden] { display: none !important; }
+  canvas { display: block; max-width: 100%; }
+  button, select, label, .button { display: inline-block; box-sizing: border-box; min-height: 44px; margin: 2px 0; padding: 8px 14px; border: 1px solid; border-radius: 6px; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  select option { color: black; background: white; }
+  label:has(input) { position: relative; font-weight: bold; }
+  label input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  label:has(:disabled), button:disabled, select:disabled { opacity: 0.5; cursor: default; }
+  :focus-visible, label:focus-within { outline: 3px solid #0a7cff; outline-offset: 2px; }
+</style>
+<script src="../../demo.js"></script> <!-- demo -->
+<style>
+  canvas { cursor: crosshair; }
+</style>
+
+<label>写真を選ぶ<input type="file" id="file" accept="image/*" disabled></label>
+<select id="range" aria-label="似た色の幅">
+  <option value="10">近い色だけ</option>
+  <option value="20" selected>ふつう</option>
+  <option value="35">似た色も広く</option>
+</select>
+<a class="button" id="save" download="color.png" hidden>画像を保存</a>
+<p id="say" role="status">準備しています…</p>
+<canvas id="canvas"></canvas>
+
+<script type="module" onerror="document.getElementById('say').textContent = '部品を読み込めませんでした。インターネットの接続を確かめて、開き直してください。'">
+import { load } from "../../../dist/index.js";
+
+const cv = await load();
+const $ = (id) => document.getElementById(id);
+const canvas = $("canvas");
+const ctx = canvas.getContext("2d", { willReadFrequently: true });
+let image = null, job = 0;
+let hue = 0; // 残す色。赤0、黄60、緑120、青240
+
+async function run(file) {
+  const mine = ++job;
+  const photo = await createImageBitmap(file).catch(() => null);
+  if (mine !== job) return; // 待つ間に、別の写真が選ばれた
+  if (!photo) return $("say").textContent = "この写真は開けませんでした。JPEGかPNGの写真を選んでください。";
+  const scale = Math.min(1, 1600 / Math.max(photo.width, photo.height));
+  canvas.width = Math.round(photo.width * scale);
+  canvas.height = Math.round(photo.height * scale);
+  ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
+  image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  $("say").textContent = "残したい色を、写真の上で押してください。";
+  show();
+}
+
+function show() {
+  if (!image) return;
+  // その色の所だけ255になる画像を作り、境目を少しぼかす
+  const range = Number($("range").value);
+  const mask = cv.gaussianBlur(cv.colorMask(image, { hue: [(hue - range + 360) % 360, (hue + range) % 360] }), { size: 5 });
+  const gray = cv.toGray(image);
+
+  // ほかの所を灰色に混ぜる
+  const result = new ImageData(image.width, image.height);
+  for (let i = 0; i < mask.data.length; i++) {
+    const keep = mask.data[i] / 255;
+    for (let c = 0; c < 3; c++) result.data[4 * i + c] = image.data[4 * i + c] * keep + gray.data[i] * (1 - keep);
+    result.data[4 * i + 3] = 255;
+  }
+  ctx.putImageData(result, 0, 0);
+  canvas.toBlob((blob) => {
+    URL.revokeObjectURL($("save").href);
+    $("save").href = URL.createObjectURL(blob);
+    $("save").hidden = false;
+  });
+}
+
+// 押した所の色を調べる
+canvas.onclick = (e) => {
+  const box = canvas.getBoundingClientRect();
+  const x = Math.floor((e.clientX - box.left) / box.width * image.width);
+  const y = Math.floor((e.clientY - box.top) / box.height * image.height);
+  const [r, g, b] = image.data.subarray(4 * (y * image.width + x));
+  const max = Math.max(r, g, b), range = max - Math.min(r, g, b);
+  if (range < max * 0.25 || max < 51) return $("say").textContent = "そこは色が薄いか、暗すぎます。はっきりした色の所を押してください。";
+  hue = 60 * (max === r ? (g - b) / range + 6 : max === g ? (b - r) / range + 2 : (r - g) / range + 4) % 360;
+  $("say").textContent = "ほかの色を残すときは、その色を押してください。";
+  show();
+};
+
+$("range").onchange = show;
+$("file").onchange = (e) => e.target.files[0] && run(e.target.files[0]);
+// 準備ができたので、選べるようにする
+$("file").disabled = false;
+$("say").textContent = "写真を選んでください。";
+run(await (await fetch("../../assets/color.jpg")).blob()); // demo
+</script>
+</html>

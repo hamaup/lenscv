@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>写真1枚で寸法を測る</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.6 system-ui, sans-serif; }
+  body { margin: 16px; }
+  [hidden] { display: none !important; }
+  canvas { display: block; max-width: 100%; }
+  button, select, label, .button { display: inline-block; box-sizing: border-box; min-height: 44px; margin: 2px 0; padding: 8px 14px; border: 1px solid; border-radius: 6px; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  select option { color: black; background: white; }
+  label:has(input) { position: relative; font-weight: bold; }
+  label input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  label:has(:disabled), button:disabled, select:disabled { opacity: 0.5; cursor: default; }
+  :focus-visible, label:focus-within { outline: 3px solid #0a7cff; outline-offset: 2px; }
+</style>
+<style>
+  #list { columns: 170px; margin: 12px 0; font-size: 18px; font-variant-numeric: tabular-nums; }
+</style>
+
+<label>写真を選ぶ<input type="file" id="file" accept="image/*" disabled></label>
+<p id="say" role="status">準備しています…</p>
+<canvas id="canvas"></canvas>
+<ol id="list"></ol>
+
+<script type="module" onerror="document.getElementById('say').textContent = '部品を読み込めませんでした。インターネットの接続を確かめて、開き直してください。'">
+import { load } from "https://cdn.jsdelivr.net/gh/hamaup/lenscv@75b617247278492dabd3444bcb20bd93e6250482/dist/index.js";
+
+const cv = await load();
+const say = document.getElementById("say");
+const list = document.getElementById("list");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d", { willReadFrequently: true });
+let job = 0;
+const warningText = {
+  SHEET_NOT_FOUND: "紙が見つかりません。四隅が全部入るように、紙より暗い台の上で撮ってください。",
+  SHEET_SHAPE: "紙の形がA4と合いません。紙の種類と、写真が切れていないかを確かめてください。",
+  SHEET_NOT_FLAT: "紙が反っています。平らにして撮り直してください。",
+  TOO_DARK: "暗すぎます。明るい所で撮ってください。",
+  TOO_BRIGHT: "明るすぎて白く飛んでいます。光を弱めてください。",
+  LIGHT_TOO_UNEVEN: "明るさのむらが大きすぎます。影のない所で撮ってください。",
+  LOW_RESOLUTION: "紙が小さく写っています。近づいて撮ってください。",
+  PARTS_UNCLEAR: "濃い影か、色の薄い物があります。影を避けて撮ってください。",
+  SIZE_UNCERTAIN: "輪郭がはっきりしない物があります。影を避けて撮ってください。",
+  PART_AT_EDGE: "紙の端にかかった物は測っていません。紙の内側に置いてください。",
+};
+
+async function run(file) {
+  const mine = ++job;
+  const photo = await createImageBitmap(file).catch(() => null);
+  if (mine !== job) return; // 待つ間に、別の写真が選ばれた
+  list.replaceChildren();
+  if (!photo) return say.textContent = "この写真は開けませんでした。JPEGかPNGの写真を選んでください。";
+
+  // 大きな写真は、長い辺を2000ピクセルまで縮める
+  const scale = Math.min(1, 2000 / Math.max(photo.width, photo.height));
+  canvas.width = Math.round(photo.width * scale);
+  canvas.height = Math.round(photo.height * scale);
+  ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
+
+  // 測る。紙の大きさはmmで渡す(A4)
+  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const result = cv.measureOnSheet(image, { sheet: { width: 297, height: 210 } });
+
+  // 写真には輪郭と番号を描き、寸法は下の一覧に出す
+  const size = 16 * canvas.width / canvas.clientWidth; // 画面で16ピクセルに見える大きさ
+  ctx.font = `bold ${size}px sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  result.parts.forEach((part, i) => {
+    ctx.beginPath();
+    for (const p of part.outline) ctx.lineTo(p.x, p.y);
+    ctx.closePath();
+    ctx.lineWidth = size / 6;
+    ctx.strokeStyle = "#ffe600";
+    ctx.stroke();
+
+    const x = part.corners.reduce((sum, p) => sum + p.x, 0) / 4;
+    const y = part.corners.reduce((sum, p) => sum + p.y, 0) / 4;
+    ctx.beginPath();
+    ctx.arc(x, y, size * 0.75, 0, 2 * Math.PI);
+    ctx.fillStyle = "#ffe600";
+    ctx.fill();
+    ctx.fillStyle = "#161615";
+    ctx.fillText(i + 1, x, y);
+  });
+  list.replaceChildren(...result.parts.map((part) => {
+    const item = document.createElement("li");
+    item.textContent = `${part.length.toFixed(1)} × ${part.breadth.toFixed(1)} mm`;
+    return item;
+  }));
+
+  // あやしいときは、必ず使う人に伝える
+  const warnings = [...new Set(result.warnings.map((w) => warningText[w.code] ?? w.message))].join("");
+  if (!result.parts.length) say.textContent = warnings || "紙の上に、測れる物が見つかりません。";
+  else say.textContent = `${result.parts.length}個を測りました。` + (warnings && "寸法がずれているかもしれません。" + warnings);
+}
+
+document.getElementById("file").onchange = (e) => e.target.files[0] && run(e.target.files[0]);
+// 準備ができたので、選べるようにする
+document.getElementById("file").disabled = false;
+say.textContent = "A4の白い紙に物を置き、紙の四隅が全部入るように撮った写真を選んでください。";
+</script>
+</html>

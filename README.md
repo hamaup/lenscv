@@ -4,6 +4,8 @@
 
 ![Six dark things on a sheet of paper, photographed at an angle, each labeled with its measured size in millimeters](docs/measured.jpg)
 
+**[Try it in your browser](https://hamaup.github.io/lenscv/examples/en.html)**: measure things, straighten a document, keep one color. Each example comes with a complete page to copy.
+
 *Computer-made sample. True sizes: 60 x 35, 50 (round), 40 x 40, 26 (round), 90 x 12 and 46 x 28 mm.*
 
 - **Small: 49 KB gzipped, no dependencies.** Further fields are [separate entries](#separate-entries-experimental) that load only when used. Runs in browsers, Web Workers and Node. It sends nothing anywhere.
@@ -30,6 +32,17 @@ if (!result.reliable) for (const w of result.warnings) console.warn(w.code, w.me
 ```
 
 An image is a plain object `{ width, height, channels?, data }`: `channels` is 1 (gray) or 4 (RGBA), `data` a `Uint8Array` or `Uint8ClampedArray`. Inputs are never modified.
+
+`ctx` is the 2D context of a canvas that the photo was drawn on. For a whole page, from choosing the photo to showing the sizes, copy [examples/code/en/measure.html](examples/code/en/measure.html).
+
+**Without npm or a bundler,** import from a CDN. This works even in an HTML file opened by double-clicking:
+
+```html
+<script type="module">
+import { load } from "https://cdn.jsdelivr.net/gh/hamaup/lenscv@75b617247278492dabd3444bcb20bd93e6250482/dist/index.js";
+const cv = await load();
+</script>
+```
 
 In Node, decode the file first, for example with [sharp](https://sharp.pixelplumbing.com):
 
@@ -105,7 +118,7 @@ const clean = cv.adaptiveThreshold(cv.flattenLight(cv.toGray(page)), { size: 41,
 
 - `corners` start at the top left **as seen in the photo**, then clockwise. A page lying on its side has `aspect` above 1 and comes out on its side. To turn it, call `sheet.corners.push(sheet.corners.shift())` and use `1 / sheet.aspect`; if it is then upside down, do it three times instead of once.
 - For measuring, let the targets run from -0.5 to W - 0.5 and H - 0.5 (pixel centers are at whole numbers), as in [docs/measuring.md](docs/measuring.md). For viewing, the half pixel does not matter.
-- Folds and curls stay in the result: only the angle is corrected. `demo2/` does this with draggable corners.
+- Folds and curls stay in the result: only the angle is corrected. [This demo](https://hamaup.github.io/lenscv/demo2/#scan) (in Japanese) does it with draggable corners.
 
 ### Find colors, differences and shapes
 
@@ -194,4 +207,4 @@ MIT, see `LICENSE`. Some parts are derived from OpenCV 4.12.0 (Apache License 2.
 
 ## Working on it (source repository)
 
-`build.sh` needs clang 18+ with wasm-ld, `tsc` and `esbuild`. `test.sh <folder> <python>` compares with OpenCV and runs the behavior tests in Node, Chrome and a Worker, and the photo tests. The photos, videos and models of some tests are not included; those tests need your own copies. `demo/` (measure) and `demo2/` (straighten a document, spot the differences, count parts, measure tall things) are pages to try on a phone. `bench/bench.mjs` measures speed.
+`build.sh` needs clang 18+ with wasm-ld, `tsc` and `esbuild`. `test.sh <folder> <python>` compares with OpenCV and runs the behavior tests in Node, Chrome and a Worker, and the photo tests. The photos, videos and models of some tests are not included; those tests need your own copies. `demo/` (measure) and `demo2/` (straighten a document, spot the differences, count parts, measure tall things) are pages to try on a phone, in Japanese: open [demo](https://hamaup.github.io/lenscv/demo/) and [demo2](https://hamaup.github.io/lenscv/demo2/). `examples/` has the [examples to copy](https://hamaup.github.io/lenscv/examples/en.html). `bench/bench.mjs` measures speed.

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Examples to copy</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171614);--ink:light-dark(#161615,#f3f1ec);--soft:light-dark(#5b5953,#b6b3aa);--line:light-dark(#d5d2ca,#45433e);--code:light-dark(#f3f1ea,#22211e);--say:light-dark(#83560a,#e0b872);--photo:#ffdf1b;--sound:#ff7a5c;--field:var(--photo)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;overflow-x:clip}
+body.sound{--field:var(--sound)}
+.in{max-width:1320px;margin:auto;padding-inline:max(4vw,16px)}
+h1,h2{font-family:"Dela Gothic One","Hiragino Sans","Noto Sans JP",sans-serif;font-weight:400;line-height:1.2;margin:0}
+h1{font-size:clamp(28px,4.4vw,46px)}h2{font-size:clamp(23px,3vw,32px)}
+p{margin:0;max-width:44em}a{color:inherit;text-underline-offset:3px}
+.top{background:var(--field);color:#161615;padding-block:22px 0;transition:background .25s}
+.head{display:flex;justify-content:space-between;align-items:start;gap:16px}.head p{margin-top:8px}
+.lang{flex:none;display:inline-flex;align-items:center;min-height:44px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:22px}
+nav button{min-height:72px;border:0;background:#1616151a;color:#161615;font:inherit;font-weight:700;line-height:1.35;padding:10px 12px;text-align:start;cursor:pointer;border-radius:8px 8px 0 0}
+nav button:hover{background:#16161530}nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+:is(button,a,pre):focus-visible{outline:3px solid #0a7cff;outline-offset:-3px}
+main{padding-block:28px 56px}
+.lead{display:flex;flex-wrap:wrap;gap:6px 32px;align-items:baseline;margin-bottom:18px}.lead p{flex:1 1 320px}
+.work{display:grid;gap:24px;align-items:start}
+@media(min-width:1000px){.work{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+iframe{display:block;width:100%;height:560px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.code{border-radius:8px;background:var(--code);overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 16px}
+.bar button{min-height:46px;border:0;border-radius:6px;background:var(--ink);color:var(--bg);font:inherit;font-weight:700;padding:0 22px;cursor:pointer}
+pre{position:relative;margin:0;padding:4px 16px 20px;max-height:560px;overflow:auto;font:13px/1.65 ui-monospace,Menlo,Consolas,"Hiragino Sans","Noto Sans JP",monospace;tab-size:2}
+pre i{font-style:normal;color:var(--say)}pre mark{background:color-mix(in srgb,var(--field) 45%,transparent);color:inherit;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+mark.key{display:inline-block;width:18px;height:18px;vertical-align:-3px;background:var(--field);border-radius:3px}.note{color:var(--soft);font-size:14.5px;margin-top:10px}
+.how{border-top:2px solid var(--ink);margin-top:44px;padding-top:24px;display:grid;gap:28px 48px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.how h2{font-size:21px;margin-bottom:8px}.how ol,.how ul{margin:0;padding-left:1.4em}.how code{background:var(--code);padding:2px 6px;border-radius:4px;overflow-wrap:anywhere;font-size:14px}
+@media(max-width:760px){nav{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}nav button{min-height:58px;border-radius:8px;padding:8px 10px}.top{padding-bottom:14px}pre{max-height:380px}}
+@media(prefers-reduced-motion:reduce){.top{transition:none}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+<div class="head"><div><h1>Examples to copy</h1><p>Try each one right here. Copy its code and you have a page of your own.</p></div><a class="lang" id="lang" href="index.html" lang="ja">日本語</a></div>
+<nav role="tablist" aria-label="Examples" id="tabs"></nav>
+</div></div>
+<main class="in">
+<div class="lead"><h2 id="name"></h2><p id="about"></p></div>
+<div class="work" role="tabpanel" aria-labelledby="name">
+<div><iframe id="live" allow="autoplay"></iframe><p class="note" id="limit"></p><p class="note" id="saved" role="status"></p></div>
+<div class="code"><div class="bar"><span><mark class="key">&nbsp;</mark> <span id="kind"></span></span><button id="copy">Copy the code</button></div><pre tabindex="0" id="code" aria-label="Code"></pre></div>
+</div>
+<div class="how">
+<section><h2>Run it on your computer</h2><ol><li>Press “Copy the code”</li><li>Paste it into a text editor and save it as <code>test.html</code></li><li>Double-click the file</li></ol><p class="note">Nothing to install. The library is loaded from the internet.</p></section>
+<section><h2>Add it to an app</h2><ul><li><code>npm install github:hamaup/lenscv</code><br><a href="https://github.com/hamaup/lenscv">LensCV</a> measures and fixes photos</li></ul><p class="note">Then shorten the import line to the name: <code>from "lenscv"</code></p></section>
+<section><h2>Good to know</h2><p>Your photos and sounds stay on this device. The ones shown first are computer-made. This is an early preview, so the API may still change.</p></section>
+</div>
+</main>
+<script>
+{
+const LIST = [{"id":"measure","lib":"lenscv","tab":"Measure things in one photo","about":"Put things on a white A4 sheet, take a photo at an angle, and get their sizes in mm.","limit":"Works best for flat things. Real photos often come with a warning that sizes may be off.","uses":"LensCV: measureOnSheet"},{"id":"document","lib":"lenscv","tab":"Straighten a document","about":"Turns a photo of a page on a table into a flat page without shadows.","limit":"Folds and curls in the paper stay.","uses":"LensCV: findSheet, warpPerspective"},{"id":"color","lib":"lenscv","tab":"Keep one color","about":"Tap a color in the photo. It stays, and everything else turns gray.","limit":"It picks by color, not by object, so everything in that color stays.","uses":"LensCV: colorMask"}], $ = (id) => document.getElementById(id);
+let now = null, text = "", timer;
+$("tabs").innerHTML = LIST.map((x) => `<button role="tab" id="t-${x.id}">${x.tab}</button>`).join("");
+// 注釈だけ色を変える。文字はすべて置き換えてから入れる
+const paint = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/(^|[\s;,{])(\/\/ .*)$/gm, "$1<i>$2</i>").replace(/^( *)(.*(?:await load\(\)|\b(?:cv|audio)\.\w+\(|import \{).*)$/gm, "$1<mark>$2</mark>");
+async function open() {
+  const x = LIST.find((x) => "#" + x.id === location.hash) || LIST[0];
+  if (x === now) return;
+  now = x; text = "";
+  document.body.className = x.lib === "eardsp" ? "sound" : "";
+  for (const y of LIST) { const on = x === y, b = $("t-" + y.id); b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1 }
+  $("name").textContent = x.tab; $("about").textContent = x.about; $("limit").textContent = x.limit; $("kind").textContent = x.uses; $("saved").textContent = "";
+  $("lang").hash = x.id;
+  $("live").title = x.tab;
+  const frame = $("live").cloneNode(); frame.src = `live/en/${x.id}.html`; frame.style.height = ""; $("live").replaceWith(frame); // 履歴を増やさない
+  $("code").textContent = "Loading…"; $("code").scrollTop = 0;
+  try { const r = await fetch(`code/en/${x.id}.html`); if (!r.ok) throw 0; const t = await r.text(); if (x !== now) return; text = t; const c = $("code"); c.innerHTML = paint(t); c.scrollTop = c.querySelector("mark").offsetTop - 40 }
+  catch { if (x === now) $("code").textContent = "The code could not be loaded. Reload the page." }
+}
+const go = (id) => { history.replaceState(null, "", "#" + id); open() };
+LIST.forEach((x, i) => { const b = $("t-" + x.id); b.onclick = () => go(x.id); b.onkeydown = (e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { const y = LIST[(i + d + LIST.length) % LIST.length]; go(y.id); $("t-" + y.id).focus() } } });
+addEventListener("hashchange", open);
+$("copy").onclick = async () => {
+  let ok = !!text; try { await navigator.clipboard.writeText(text) } catch { ok = false; getSelection().selectAllChildren($("code")) }
+  $("copy").textContent = ok ? "Copied" : "Selected. Copy it by hand";
+  clearTimeout(timer); timer = setTimeout(() => $("copy").textContent = "Copy the code", 2500);
+};
+addEventListener("message", async (e) => {
+  if (e.source !== $("live").contentWindow || !e.data) return;
+  if (e.data.height > 0) $("live").style.height = (e.data.height + 4) + "px";
+  if (!e.data.save || !(e.data.blob instanceof Blob)) return;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(e.data.blob); a.download = e.data.save; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+open();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Measure things in one photo</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.6 system-ui, sans-serif; }
+  body { margin: 16px; }
+  [hidden] { display: none !important; }
+  canvas { display: block; max-width: 100%; }
+  button, select, label, .button { display: inline-block; box-sizing: border-box; min-height: 44px; margin: 2px 0; padding: 8px 14px; border: 1px solid; border-radius: 6px; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  select option { color: black; background: white; }
+  label:has(input) { position: relative; font-weight: bold; }
+  label input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  label:has(:disabled), button:disabled, select:disabled { opacity: 0.5; cursor: default; }
+  :focus-visible, label:focus-within { outline: 3px solid #0a7cff; outline-offset: 2px; }
+</style>
+<style>
+  #list { columns: 170px; margin: 12px 0; font-size: 18px; font-variant-numeric: tabular-nums; }
+</style>
+
+<label>Choose a photo<input type="file" id="file" accept="image/*" disabled></label>
+<p id="say" role="status">Getting ready…</p>
+<canvas id="canvas"></canvas>
+<ol id="list"></ol>
+
+<script type="module" onerror="document.getElementById('say').textContent = 'The library could not be loaded. Check the internet connection and reload.'">
+import { load } from "https://cdn.jsdelivr.net/gh/hamaup/lenscv@75b617247278492dabd3444bcb20bd93e6250482/dist/index.js";
+
+const cv = await load();
+const say = document.getElementById("say");
+const list = document.getElementById("list");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d", { willReadFrequently: true });
+let job = 0;
+const warningText = {
+  SHEET_NOT_FOUND: "No sheet found. Take the photo on a darker table, with all four corners in view.",
+  SHEET_SHAPE: "The sheet does not look like A4. Check the paper size, and do not crop the photo.",
+  SHEET_NOT_FLAT: "The sheet is curled. Flatten it and try again.",
+  TOO_DARK: "Too dark. Use more light.",
+  TOO_BRIGHT: "Too bright. Use less light.",
+  LIGHT_TOO_UNEVEN: "The light is too uneven. Avoid shadows.",
+  LOW_RESOLUTION: "The sheet is small in the photo. Move closer.",
+  PARTS_UNCLEAR: "There is a hard shadow or something pale. Avoid shadows.",
+  SIZE_UNCERTAIN: "Some outlines are unclear. Avoid shadows.",
+  PART_AT_EDGE: "Things at the edge of the sheet were left out. Move them inside.",
+};
+
+async function run(file) {
+  const mine = ++job;
+  const photo = await createImageBitmap(file).catch(() => null);
+  if (mine !== job) return; // another photo was chosen meanwhile
+  list.replaceChildren();
+  if (!photo) return say.textContent = "This photo could not be opened. Choose a JPEG or PNG.";
+
+  // Shrink large photos to 2000 pixels
+  const scale = Math.min(1, 2000 / Math.max(photo.width, photo.height));
+  canvas.width = Math.round(photo.width * scale);
+  canvas.height = Math.round(photo.height * scale);
+  ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
+
+  // Measure. The size of the sheet is in mm (A4)
+  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const result = cv.measureOnSheet(image, { sheet: { width: 297, height: 210 } });
+
+  // Draw outlines and numbers on the photo, and list the sizes below it
+  const size = 16 * canvas.width / canvas.clientWidth; // looks 16 pixels tall on screen
+  ctx.font = `bold ${size}px sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  result.parts.forEach((part, i) => {
+    ctx.beginPath();
+    for (const p of part.outline) ctx.lineTo(p.x, p.y);
+    ctx.closePath();
+    ctx.lineWidth = size / 6;
+    ctx.strokeStyle = "#ffe600";
+    ctx.stroke();
+
+    const x = part.corners.reduce((sum, p) => sum + p.x, 0) / 4;
+    const y = part.corners.reduce((sum, p) => sum + p.y, 0) / 4;
+    ctx.beginPath();
+    ctx.arc(x, y, size * 0.75, 0, 2 * Math.PI);
+    ctx.fillStyle = "#ffe600";
+    ctx.fill();
+    ctx.fillStyle = "#161615";
+    ctx.fillText(i + 1, x, y);
+  });
+  list.replaceChildren(...result.parts.map((part) => {
+    const item = document.createElement("li");
+    item.textContent = `${part.length.toFixed(1)} × ${part.breadth.toFixed(1)} mm`;
+    return item;
+  }));
+
+  // Always tell the user when something is doubtful
+  const warnings = [...new Set(result.warnings.map((w) => warningText[w.code] ?? w.message))].join(" ");
+  if (!result.parts.length) say.textContent = warnings || "Nothing to measure was found on the sheet.";
+  else say.textContent = `Measured: ${result.parts.length}. ` + (warnings && "The sizes may be off. " + warnings);
+}
+
+document.getElementById("file").onchange = (e) => e.target.files[0] && run(e.target.files[0]);
+// Everything is loaded: let the user choose
+document.getElementById("file").disabled = false;
+say.textContent = "Choose a photo of things on a white A4 sheet, with all four corners of the sheet in view.";
+</script>
+</html>

@@ -4,12 +4,22 @@
 
 ![紙の上の6個の物に、測った大きさを書き込んだ例](docs/measured.jpg)
 
+**[ブラウザーですぐ試す](https://hamaup.github.io/lenscv/examples/)**: 寸法を測る、書類をまっすぐに直す、1つの色だけを残す。どれも、コピーしてそのまま使えるコード付きです。
+
 *コンピューターで作った見本です。本当の大きさは 60×35、直径50、40×40、直径26、90×12、46×28 mm。*
 
 - **小さい:** 基本の部分は圧縮後49KB。ほかの部品は要りません。分野ごとの部品は、使うときだけ読み込みます。
 - **後始末がいらない:** OpenCV.jsのように、使い終わった画像を `delete()` で消す必要がありません。
 - **あやしいときは知らせる:** 影、紙の反り、紙の種類の間違いなどを警告で返します。
 - **写真を外に送らない:** ブラウザー、Web Worker、Nodeの中だけで計算します。
+
+## 使い始める
+
+```sh
+npm install github:hamaup/lenscv
+```
+
+まだ試作版なので、使い方は変わることがあります。
 
 ```js
 import { load } from "lenscv";
@@ -20,11 +30,24 @@ for (const p of result.parts) console.log(p.length, p.breadth); // mm
 if (!result.reliable) console.warn(result.warnings);            // 使う人に見せてください
 ```
 
+`ctx` は、写真を描いた canvas の 2D コンテキストです。写真を選ぶ所から寸法を出す所までの、そのまま動くページは [examples/code/ja/measure.html](examples/code/ja/measure.html) にあります。
+
+**何も入れずに使うときは、** 配信サイトから直接読み込めます。ダブルクリックで開いたHTMLファイルでも動きます。
+
+```html
+<script type="module">
+import { load } from "https://cdn.jsdelivr.net/gh/hamaup/lenscv@75b617247278492dabd3444bcb20bd93e6250482/dist/index.js";
+const cv = await load();
+</script>
+```
+
 使い方の詳しい説明と全機能の表は [README.md](./README.md)(英語)にあります。
 
 ## ほかにできること
 
 色で探す、2枚の違いを見つける、同じ形を探す、物を数える、輪郭を取る、斜めの写真をまっすぐにする、影をならす、ぼかす、ごみを消す、大きさを変える、白黒に分ける。
+
+スマホの写真で試せる見本もあります: [寸法を測る](https://hamaup.github.io/lenscv/demo/)、[書類・違い探し・部品を数える・高さのある物](https://hamaup.github.io/lenscv/demo2/)
 
 ## 分野ごとの部品(実験中)
 

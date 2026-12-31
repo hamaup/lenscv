@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Straighten a photo of a document</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.6 system-ui, sans-serif; }
+  body { margin: 16px; }
+  [hidden] { display: none !important; }
+  canvas { display: block; max-width: 100%; }
+  button, select, label, .button { display: inline-block; box-sizing: border-box; min-height: 44px; margin: 2px 0; padding: 8px 14px; border: 1px solid; border-radius: 6px; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  select option { color: black; background: white; }
+  label:has(input) { position: relative; font-weight: bold; }
+  label input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  label:has(:disabled), button:disabled, select:disabled { opacity: 0.5; cursor: default; }
+  :focus-visible, label:focus-within { outline: 3px solid #0a7cff; outline-offset: 2px; }
+</style>
+<style>
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+</style>
+
+<label>Choose a photo<input type="file" id="file" accept="image/*" disabled></label>
+<select id="look" aria-label="Look">
+  <option value="clean">Black and white, no shadows</option>
+  <option value="photo">As photographed</option>
+</select>
+<a class="button" id="save" download="document.png" hidden>Save image</a>
+<p id="say" role="status">Getting ready…</p>
+<div class="pair"><canvas id="before"></canvas><canvas id="after"></canvas></div>
+
+<script type="module" onerror="document.getElementById('say').textContent = 'The library could not be loaded. Check the internet connection and reload.'">
+import { load, perspectiveTransform, toImageData } from "https://cdn.jsdelivr.net/gh/hamaup/lenscv@75b617247278492dabd3444bcb20bd93e6250482/dist/index.js";
+
+const cv = await load();
+const $ = (id) => document.getElementById(id);
+const ctx = $("before").getContext("2d", { willReadFrequently: true });
+let job = 0;
+let page = null; // the straightened page
+
+async function run(file) {
+  const mine = ++job;
+  page = null;
+  $("after").width = $("after").height = 0;
+  $("save").hidden = true;
+  const photo = await createImageBitmap(file).catch(() => null);
+  if (mine !== job) return; // another photo was chosen meanwhile
+  if (!photo) return $("say").textContent = "This photo could not be opened. Choose a JPEG or PNG.";
+  const scale = Math.min(1, 2400 / Math.max(photo.width, photo.height));
+  const width = $("before").width = Math.round(photo.width * scale);
+  const height = $("before").height = Math.round(photo.height * scale);
+  ctx.drawImage(photo, 0, 0, width, height);
+  const image = ctx.getImageData(0, 0, width, height);
+
+  // Find the four corners
+  const sheet = cv.findSheet(image);
+  if (!sheet) return $("say").textContent = "The four corners were not found. Take the photo on a darker table, with all of them in view.";
+
+  // View it from straight above. aspect is width / height
+  const w = Math.round(sheet.aspect < 1 ? 1754 * sheet.aspect : 1754);
+  const h = Math.round(w / sheet.aspect);
+  const matrix = perspectiveTransform(sheet.corners, [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }]);
+  page = cv.warpPerspective(image, { matrix, width: w, height: h });
+
+  // Show the corners on the photo
+  ctx.beginPath();
+  for (const p of sheet.corners) ctx.lineTo(p.x, p.y);
+  ctx.closePath();
+  ctx.lineWidth = width / 120;
+  ctx.strokeStyle = "#ffe600";
+  ctx.stroke();
+  $("say").textContent = "Left: the photo. Right: the straightened page.";
+  show();
+}
+
+function show() {
+  if (!page) return;
+  // Even out the light, then split into black and white
+  const result = $("look").value === "photo" ? page : cv.adaptiveThreshold(cv.flattenLight(cv.toGray(page)), { size: 41, offset: 26 });
+  $("after").width = result.width;
+  $("after").height = result.height;
+  $("after").getContext("2d").putImageData(toImageData(result), 0, 0);
+  $("after").toBlob((blob) => {
+    URL.revokeObjectURL($("save").href);
+    $("save").href = URL.createObjectURL(blob);
+    $("save").hidden = false;
+  });
+}
+
+$("look").onchange = show;
+$("file").onchange = (e) => e.target.files[0] && run(e.target.files[0]);
+// Everything is loaded: let the user choose
+$("file").disabled = false;
+$("say").textContent = "Take the photo on a darker table, with all four corners in view.";
+</script>
+</html>

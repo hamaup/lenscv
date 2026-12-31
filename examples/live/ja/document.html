@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>書類をまっすぐに直す</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.6 system-ui, sans-serif; }
+  body { margin: 16px; }
+  [hidden] { display: none !important; }
+  canvas { display: block; max-width: 100%; }
+  button, select, label, .button { display: inline-block; box-sizing: border-box; min-height: 44px; margin: 2px 0; padding: 8px 14px; border: 1px solid; border-radius: 6px; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  select option { color: black; background: white; }
+  label:has(input) { position: relative; font-weight: bold; }
+  label input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  label:has(:disabled), button:disabled, select:disabled { opacity: 0.5; cursor: default; }
+  :focus-visible, label:focus-within { outline: 3px solid #0a7cff; outline-offset: 2px; }
+</style>
+<script src="../../demo.js"></script> <!-- demo -->
+<style>
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+</style>
+
+<label>書類の写真を選ぶ<input type="file" id="file" accept="image/*" disabled></label>
+<select id="look" aria-label="仕上げ">
+  <option value="clean">白黒で影を消す</option>
+  <option value="photo">写真のまま</option>
+</select>
+<a class="button" id="save" download="document.png" hidden>画像を保存</a>
+<p id="say" role="status">準備しています…</p>
+<div class="pair"><canvas id="before"></canvas><canvas id="after"></canvas></div>
+
+<script type="module" onerror="document.getElementById('say').textContent = '部品を読み込めませんでした。インターネットの接続を確かめて、開き直してください。'">
+import { load, perspectiveTransform, toImageData } from "../../../dist/index.js";
+
+const cv = await load();
+const $ = (id) => document.getElementById(id);
+const ctx = $("before").getContext("2d", { willReadFrequently: true });
+let job = 0;
+let page = null; // まっすぐに直した画像
+
+async function run(file) {
+  const mine = ++job;
+  page = null;
+  $("after").width = $("after").height = 0;
+  $("save").hidden = true;
+  const photo = await createImageBitmap(file).catch(() => null);
+  if (mine !== job) return; // 待つ間に、別の写真が選ばれた
+  if (!photo) return $("say").textContent = "この写真は開けませんでした。JPEGかPNGの写真を選んでください。";
+  const scale = Math.min(1, 2400 / Math.max(photo.width, photo.height));
+  const width = $("before").width = Math.round(photo.width * scale);
+  const height = $("before").height = Math.round(photo.height * scale);
+  ctx.drawImage(photo, 0, 0, width, height);
+  const image = ctx.getImageData(0, 0, width, height);
+
+  // 四隅を探す
+  const sheet = cv.findSheet(image);
+  if (!sheet) return $("say").textContent = "書類の四隅が見つかりません。四隅を全部入れて、書類より暗い机の上で撮ってください。";
+
+  // 正面から見た形に直す。aspect は書類の横÷縦
+  const w = Math.round(sheet.aspect < 1 ? 1754 * sheet.aspect : 1754);
+  const h = Math.round(w / sheet.aspect);
+  const matrix = perspectiveTransform(sheet.corners, [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }]);
+  page = cv.warpPerspective(image, { matrix, width: w, height: h });
+
+  // 見つけた四隅を、元の写真に描く
+  ctx.beginPath();
+  for (const p of sheet.corners) ctx.lineTo(p.x, p.y);
+  ctx.closePath();
+  ctx.lineWidth = width / 120;
+  ctx.strokeStyle = "#ffe600";
+  ctx.stroke();
+  $("say").textContent = "左が撮った写真、右が直した書類です。";
+  show();
+}
+
+function show() {
+  if (!page) return;
+  // 影をならしてから、白と黒に分ける
+  const result = $("look").value === "photo" ? page : cv.adaptiveThreshold(cv.flattenLight(cv.toGray(page)), { size: 41, offset: 26 });
+  $("after").width = result.width;
+  $("after").height = result.height;
+  $("after").getContext("2d").putImageData(toImageData(result), 0, 0);
+  $("after").toBlob((blob) => {
+    URL.revokeObjectURL($("save").href);
+    $("save").href = URL.createObjectURL(blob);
+    $("save").hidden = false;
+  });
+}
+
+$("look").onchange = show;
+$("file").onchange = (e) => e.target.files[0] && run(e.target.files[0]);
+// 準備ができたので、選べるようにする
+$("file").disabled = false;
+$("say").textContent = "書類の四隅が全部入るように、書類より暗い机の上で撮ってください。";
+run(await (await fetch("../../assets/document-ja.jpg")).blob()); // demo
+</script>
+</html>
