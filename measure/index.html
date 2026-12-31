@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>写真から寸法を測る(無料、ブラウザーだけで)</title>
+<link rel="canonical" href="https://hamaup.github.io/lenscv/measure/">
+<link rel="alternate" hreflang="ja" href="https://hamaup.github.io/lenscv/measure/"><link rel="alternate" hreflang="en" href="https://hamaup.github.io/lenscv/measure/en.html"><link rel="alternate" hreflang="x-default" href="https://hamaup.github.io/lenscv/measure/en.html">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"写真から寸法を測る","url":"https://hamaup.github.io/lenscv/measure/","description":"A4の紙に物を置いて撮るだけで、写真から縦と横が何mmかを自動で測ります。斜めの写真も補正。登録不要、写真は送信しません。","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","inLanguage":"ja","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"}}</script>
+<meta name="description" content="A4の紙に物を置いて撮るだけで、写真から縦と横が何mmかを自動で測ります。斜めの写真も補正。登録不要、写真は送信しません。">
+<meta property="og:title" content="写真から寸法を測る(無料、ブラウザーだけで)"><meta property="og:description" content="A4の紙に物を置いて撮るだけで、写真から縦と横が何mmかを自動で測ります。斜めの写真も補正。登録不要、写真は送信しません。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap">
+<style>
+:root{--field:#ffdf1b}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171614);--ink:light-dark(#161615,#f3f1ec);--soft:light-dark(#5b5953,#b6b3aa);--line:light-dark(#d5d2ca,#45433e);--pane:light-dark(#f3f1ea,#22211e);--warn:light-dark(#8a3b00,#ffb27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:auto;padding-inline:max(4vw,16px)}
+h1,h2,.big{font-family:"Dela Gothic One","Hiragino Sans","Noto Sans JP",sans-serif;font-weight:400;line-height:1.2;margin:0}
+h1{font-size:clamp(27px,4vw,42px);text-wrap:balance}h2{font-size:clamp(20px,2.4vw,26px);margin-bottom:12px}h3{font-size:16px;margin:0 0 2px}
+p{margin:0;max-width:44em}a{color:inherit;text-underline-offset:3px}
+.top{background:var(--field);color:#161615;padding-block:20px 22px}
+.head{display:flex;justify-content:space-between;align-items:start;gap:16px}.head p{margin-top:6px}
+.lang{flex:none;display:inline-flex;align-items:center;min-height:44px}
+button,.pick,select,input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;padding:6px 14px;cursor:pointer}
+button:hover,.pick:hover{border-color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.top .pick{background:#161615;color:#fff;border-color:#161615;font-weight:700;padding:10px 24px;font-size:17px}
+.pick{position:relative;display:inline-flex;align-items:center;justify-content:center}.pick input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;font-size:16px}
+button[aria-pressed=true]{background:var(--field);color:#161615;border-color:var(--field);font-weight:700}
+:is(button,a,select,input,canvas,summary):focus-visible,.pick:focus-within{outline:3px solid #0a7cff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.one{flex-wrap:nowrap;min-height:44px}.one input{flex:none}
+.note{color:var(--soft);font-size:14.5px}.warn{color:var(--warn);font-weight:700}
+main{padding-block:24px 48px}
+.more{border-top:2px solid var(--ink);margin-top:40px;padding-top:24px;display:grid;gap:32px 48px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.more ol,.more ul{margin:0;padding-left:1.4em}.more li{margin-bottom:6px}
+details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}details p{padding-bottom:12px}
+.drop{outline:4px dashed #0a7cff;outline-offset:-8px}
+.work{display:grid;gap:24px;align-items:start}@media(min-width:860px){.work{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}}
+.photo{background:var(--pane);border-radius:8px;overflow:hidden}#view{display:block;width:100%;height:auto;max-height:76vh;object-fit:contain}
+#view.on{touch-action:none;cursor:crosshair}
+#list{list-style:none;margin:14px 0 18px;padding:0;font-variant-numeric:tabular-nums}
+#list li{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:9px 0;font-size:clamp(19px,2vw,23px);font-weight:700}
+#list i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--field);color:#161615;font:700 15px system-ui}#list i.l{background:#ff4fa0}
+#list small{font-weight:400;font-size:14px;color:var(--warn)}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+<div class="head"><div><h1>写真から寸法を測る</h1><p>A4などの紙に物を置いて撮るだけ。斜めから撮った写真でも、縦と横が何mmかを自動で出します。</p></div><a class="lang" href="en.html" lang="en">English</a></div>
+<div class="row" style="margin-top:14px"><label class="pick">写真を選ぶ・撮る<input type="file" id="file" accept="image/*" disabled></label>
+<span>写真はこの端末の中だけで調べます。登録も不要です。</span></div>
+</div></div>
+<main class="in">
+<div class="row" style="margin-bottom:14px">
+<label for="paper">下に敷いた紙</label>
+<select id="paper"><option value="297,210">A4 (297 × 210 mm)</option><option value="210,148">A5 (210 × 148 mm)</option><option value="257,182">B5 (257 × 182 mm)</option><option value="420,297">A3 (420 × 297 mm)</option><option value="279.4,215.9">レター (8.5 × 11インチ)</option><option value="355.6,215.9">リーガル (8.5 × 14インチ)</option></select>
+<select id="unit" aria-label="単位"><option value="mm">mm</option><option value="cm">cm</option><option value="in">インチ</option></select>
+<label class="row one"><input type="checkbox" id="card" style="width:22px;height:22px"> カードも一緒に写っている(正確になります)</label>
+</div>
+<div class="work">
+<div>
+<div class="photo"><canvas id="view" tabindex="0" role="img" aria-label="測った写真"></canvas></div>
+<div class="row" style="margin-top:10px"><button id="line" aria-pressed="false">2点の間を測る</button><button id="corners" aria-pressed="false">紙の四隅を直す</button><button id="auto" hidden>自動に戻す</button><button id="undo" hidden>線を1本消す</button></div>
+<p class="note" id="hint" style="margin-top:6px"></p>
+</div>
+<div>
+<h2>寸法</h2>
+<p id="say" role="status">準備しています…</p>
+<ol id="list"></ol>
+<div class="row"><button class="main" id="save" disabled>寸法入りの写真を保存</button><button id="copy" disabled>寸法をコピー</button></div>
+</div>
+</div>
+<div class="more">
+<section><h2>きれいに測れる撮り方</h2><ol><li>白い紙を、紙より暗い台の上に平らに置く</li><li>測りたい物を紙の内側に置く</li><li>紙の四隅が全部入るように撮る。斜めでもかまいません</li><li>自分の影や濃い影が、物にかからないようにする</li></ol></section>
+<section><h2>苦手なこと</h2><ul><li>厚みのある物は、実際より大きめに出ます。高さは測れません。</li><li>白い物、透明な物、影の濃い所は、輪郭を間違えることがあります。黄色の線が物に合っているかを見てください。</li><li>部屋や家具など、紙に載らない大きさの物には向きません。</li><li>図面や取引など、正確さが必要なときは定規でも確かめてください。</li></ul></section>
+<section><h2>よくある質問</h2>
+<details><summary>なぜ紙を敷くのですか?</summary><p>写真だけでは、近くの小さな物と遠くの大きな物を区別できません。大きさの決まった紙が、ものさしの代わりになります。紙の形のゆがみから、斜めに撮った分も直しています。</p></details>
+<details><summary>穴の間隔や、一部分だけ測れますか?</summary><p>「2点の間を測る」を押して、写真の上で指やマウスを動かしてください。斜めに撮った分を直した長さが出ます。</p></details>
+<details><summary>写真はどこかに送られますか?</summary><p>送りません。計算はすべて、開いているこのページの中で行います。</p></details>
+</section>
+<section><h2>開発する人へ</h2><p>この計算は、無料の部品 LensCV でできています。自分のアプリにも入れられます。 <a href="https://github.com/hamaup/lenscv">GitHub</a></p></section>
+</div>
+</main>
+<script type="module" onerror="document.getElementById('say').textContent='部品を読み込めませんでした。接続を確かめて、開き直してください。'">
+import { load, perspectiveTransform, transformPoints } from "../dist/index.js";
+const $ = (id) => document.getElementById(id), view = $("view"), ctx = view.getContext("2d");
+const cv = await load();
+const WARN = {
+  SHEET_NOT_FOUND: "紙が見つかりません。四隅が全部入るように、紙より暗い台の上で撮ってください。この写真のまま測るときは、写真の上の4つの丸を紙の角に動かし、「2点の間を測る」を使えます。",
+  SHEET_SHAPE: "紙の形が、選んだ紙と合いません。上で紙の種類を選び直してください。",
+  SHEET_NOT_FLAT: "紙が反っています。平らにすると正確になります。",
+  TOO_DARK: "暗すぎます。明るい所で撮ってください。",
+  TOO_BRIGHT: "白く飛んでいます。光を弱めてください。",
+  LIGHT_TOO_UNEVEN: "明るさのむらが大きすぎます。影のない所で撮ってください。",
+  LOW_RESOLUTION: "紙が小さく写っています。近づいて撮ってください。",
+  PARTS_UNCLEAR: "濃い影か、色の薄い物があります。",
+  SIZE_UNCERTAIN: "",
+  PART_AT_EDGE: "紙の端にかかった物は測っていません。",
+  RULER_NOT_FOUND: "カードが見つからないので、紙だけで測りました。",
+  RULER_UNCLEAR: "カードの輪郭がはっきりしません。",
+};
+let photo = null, result = null, corners = null, moved = false, lines = [], mode = "", drag = null, job = 0, name = "";
+const paper = () => $("paper").value.split(",").map(Number);
+const len = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const show = (mm) => $("unit").value === "mm" ? mm.toFixed(1) : $("unit").value === "cm" ? (mm / 10).toFixed(2) : (mm / 25.4).toFixed(2);
+const unit = () => ({ mm: "mm", cm: "cm", in: "インチ" })[$("unit").value];
+
+// 紙の四隅から、写真の位置を紙の上のmmに直す
+function toPaper(points) {
+  let [W, H] = paper(); const c = corners;
+  // 長い辺と短い辺の向きは、測れた物の寸法と合うほうを選ぶ
+  const at = (w, h) => perspectiveTransform(c, [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }]);
+  let m = at(W, H), n = at(H, W), flip;
+  const p = !moved && result?.parts.find((p) => result.ruler !== result.parts.indexOf(p));
+  if (p) { const off = (m) => { const q = transformPoints(p.corners, m), s = [len(q[0], q[1]), len(q[1], q[2])].sort((a, b) => b - a); return Math.abs(s[0] - p.length) + Math.abs(s[1] - p.breadth) }; flip = off(n) < off(m) }
+  else flip = len(c[0], c[1]) + len(c[2], c[3]) < len(c[1], c[2]) + len(c[3], c[0]);
+  const out = transformPoints(points, flip ? n : m);
+  // カードで直したときは、同じ割合を線にもかける
+  if (!moved && result?.ruler != null) { const card = result.parts[result.ruler], q = transformPoints(card.corners, flip ? n : m), k = (card.length + card.breadth) / ((len(q[0], q[1]) + len(q[1], q[2]) + len(q[2], q[3]) + len(q[3], q[0])) / 2); return out.map((p) => ({ x: p.x * k, y: p.y * k })) }
+  return out;
+}
+const lineLength = (l) => { const [a, b] = toPaper([l.a, l.b]); return len(a, b) };
+
+async function open(file) {
+  const mine = ++job;
+  $("say").className = ""; $("say").textContent = "測っています…";
+  const image = await createImageBitmap(file).catch(() => null);
+  if (mine !== job) return;
+  if (!image) { $("say").className = "warn"; return $("say").textContent = "この写真は開けませんでした。JPEGかPNGの写真を選んでください。" }
+  const k = Math.min(1, 2000 / Math.max(image.width, image.height));
+  photo = document.createElement("canvas"); photo.width = view.width = Math.round(image.width * k); photo.height = view.height = Math.round(image.height * k);
+  photo.getContext("2d", { willReadFrequently: true }).drawImage(image, 0, 0, photo.width, photo.height);
+  name = file.name || ""; lines = []; setMode("");
+  await new Promise((r) => setTimeout(r, 30));
+  if (mine === job) measure();
+}
+
+function measure() {
+  if (!photo) return;
+  const [width, height] = paper();
+  result = cv.measureOnSheet(photo.getContext("2d").getImageData(0, 0, photo.width, photo.height), { sheet: { width, height }, ...($("card").checked && { ruler: "card" }) });
+  moved = false; corners = result.sheet?.map((p) => ({ x: p.x, y: p.y })) ?? null;
+  if (!corners) { const w = photo.width, h = photo.height; corners = [[.2, .2], [.8, .2], [.8, .8], [.2, .8]].map(([x, y]) => ({ x: x * w, y: y * h })); moved = true; setMode("corners") }
+  render();
+}
+
+function render() {
+  const bent = result.warnings.some((w) => w.code === "SHEET_NOT_FLAT");
+  const doubt = new Set(result.warnings.map((w) => w.part)), parts = moved ? [] : result.parts;
+  $("list").replaceChildren(...parts.map((p, i) => row(i + 1, `${show(p.length)} × ${show(p.breadth)} ${unit()}`, result.ruler === i ? "カード" : doubt.has(i) ? bent ? "おおよその値です" : "影かもしれません。輪郭を確かめてください" : "")), ...lines.map((l, i) => row(letter(i), `${show(lineLength(l))} ${unit()}`, "", "l")));
+  const notes = [...new Set(result.warnings.map((w) => WARN[w.code] ?? w.message))].filter(Boolean), found = result.sheet;
+  $("say").className = !result.reliable && !(moved && found) ? "warn" : "";
+  $("say").textContent = moved && found ? "四隅を手で直しました。「2点の間を測る」で測ってください。"
+    : !found ? notes.join("")
+    : !parts.length ? notes.join("") || "紙の上に物が見つかりません。「2点の間を測る」なら測れます。"
+    : result.reliable ? `${parts.length}個を測りました。` : "寸法がずれているかもしれません。" + notes.join("");
+  $("save").disabled = $("copy").disabled = !parts.length && !lines.length;
+  $("undo").hidden = !lines.length; $("auto").hidden = !(moved && found);
+  draw();
+}
+const letter = (i) => String.fromCharCode(65 + i % 26);
+function row(mark, text, note, kind = "") {
+  const li = document.createElement("li"), i = document.createElement("i"), d = document.createElement("div");
+  i.textContent = mark; i.className = kind; d.textContent = text;
+  if (note) { const s = document.createElement("small"); s.textContent = note; d.append(document.createElement("br"), s) }
+  li.append(i, d); return li;
+}
+
+function draw(sizes = false) {
+  if (!photo) return;
+  const px = view.width / (view.clientWidth || 800), s = (sizes ? view.width / 60 : 13 * px);
+  ctx.drawImage(photo, 0, 0);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  const tag = (x, y, text, fill) => { ctx.font = `bold ${s * 1.15}px system-ui, sans-serif`; const w = Math.max(ctx.measureText(text).width + s, s * 1.9); x = Math.min(view.width - w / 2, Math.max(w / 2, x)); y = Math.min(view.height - s, Math.max(s, y)); ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x - w / 2, y - s * .95, w, s * 1.9, s * .95); ctx.fill(); ctx.fillStyle = "#161615"; ctx.fillText(text, x, y + s * .06) };
+  const path = (pts, color, w) => { ctx.beginPath(); pts.forEach((p) => ctx.lineTo(p.x, p.y)); ctx.closePath(); ctx.lineWidth = w; ctx.strokeStyle = color; ctx.stroke() };
+  if (mode === "corners" || moved) path(corners, "#0a7cff", 3 * px);
+  if (!moved) {
+    result.parts.forEach((p) => path(p.outline, "#ffdf1b", 2.5 * px));
+    result.parts.forEach((p, i) => { const x = p.corners.reduce((t, c) => t + c.x, 0) / 4, y = p.corners.reduce((t, c) => t + c.y, 0) / 4; tag(x, y, sizes ? `${show(p.length)} × ${show(p.breadth)} ${unit()}` : String(i + 1), "#ffdf1b") });
+  }
+  lines.forEach((l, i) => { for (const [c, w] of [["#161615", 5], ["#ff4fa0", 3]]) { ctx.beginPath(); ctx.moveTo(l.a.x, l.a.y); ctx.lineTo(l.b.x, l.b.y); ctx.lineWidth = w * px; ctx.strokeStyle = c; ctx.stroke() }
+    for (const p of [l.a, l.b]) { ctx.beginPath(); ctx.arc(p.x, p.y, 5 * px, 0, 7); ctx.fillStyle = "#ff4fa0"; ctx.fill() }
+    tag((l.a.x + l.b.x) / 2, (l.a.y + l.b.y) / 2 - s * 1.6, sizes ? `${show(lineLength(l))} ${unit()}` : `${letter(i)} ${show(lineLength(l))}`, "#ff8cc3") });
+  if (mode === "corners") for (const p of corners) { ctx.beginPath(); ctx.arc(p.x, p.y, 13 * px, 0, 7); ctx.fillStyle = "#0a7cff55"; ctx.fill(); ctx.lineWidth = 3 * px; ctx.strokeStyle = "#fff"; ctx.stroke() }
+  // 指で隠れる所を、虫めがねで見せる
+  if (drag) { const p = drag.p, r = 56 * px, left = p.x > view.width / 2, x = left ? r + 8 * px : view.width - r - 8 * px, y = r + 8 * px, z = 3 * Math.max(1, px) / px; ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = "#888"; ctx.fill(); ctx.clip(); ctx.translate(x, y); ctx.scale(z * px, z * px); ctx.drawImage(photo, -p.x, -p.y); ctx.restore(); ctx.lineWidth = 3 * px; ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = "#ff4fa0"; ctx.beginPath(); ctx.moveTo(x - 14 * px, y); ctx.lineTo(x + 14 * px, y); ctx.moveTo(x, y - 14 * px); ctx.lineTo(x, y + 14 * px); ctx.stroke() }
+}
+
+function setMode(m) {
+  mode = m; view.classList.toggle("on", !!m);
+  $("line").setAttribute("aria-pressed", m === "line"); $("corners").setAttribute("aria-pressed", m === "corners");
+  $("hint").textContent = m === "line" ? "写真の上で、測りたい所の端から端まで指やマウスを動かしてください。" : m === "corners" ? "丸を、紙の4つの角に動かしてください。" : "";
+}
+const toggle = (m) => { setMode(mode === m ? "" : m); draw() };
+$("line").onclick = () => photo && toggle("line"); $("corners").onclick = () => photo && toggle("corners");
+$("auto").onclick = () => { setMode(""); measure() };
+$("undo").onclick = () => { lines.pop(); render() };
+const where = (e) => { const r = view.getBoundingClientRect(), k = Math.min(r.width / view.width, r.height / view.height), x = (e.clientX - r.left - (r.width - view.width * k) / 2) / k, y = (e.clientY - r.top - (r.height - view.height * k) / 2) / k; return { x: Math.min(view.width, Math.max(0, x)), y: Math.min(view.height, Math.max(0, y)) } };
+view.onpointerdown = (e) => {
+  if (!mode || !photo || drag) return;
+  const p = where(e); view.setPointerCapture(e.pointerId);
+  if (mode === "line") { const l = { a: p, b: p }; lines.push(l); drag = { p, l } }
+  else { const c = corners.reduce((b, c) => len(c, p) < len(b, p) ? c : b); drag = { p: { ...c }, c, dx: c.x - p.x, dy: c.y - p.y } }
+  draw();
+};
+view.onpointermove = (e) => { if (!drag) return; const p = where(e); if (drag.l) drag.l.b = drag.p = p; else { drag.c.x = p.x + drag.dx; drag.c.y = p.y + drag.dy; drag.p = { ...drag.c }; moved = true } draw() };
+view.onpointerup = view.onpointercancel = () => { if (!drag) return; if (drag.l && len(drag.l.a, drag.l.b) < 4) lines.pop(); drag = null; render() };
+
+$("paper").onchange = $("card").onchange = measure;
+$("unit").onchange = () => photo && render();
+$("file").onchange = (e) => { if (e.target.files[0]) open(e.target.files[0]); e.target.value = "" };
+addEventListener("resize", () => draw());
+const drop = (on) => document.body.classList.toggle("drop", on);
+addEventListener("dragover", (e) => { e.preventDefault(); drop(true) }); addEventListener("dragleave", (e) => !e.relatedTarget && drop(false));
+addEventListener("drop", (e) => { e.preventDefault(); drop(false); e.dataTransfer.files[0] && open(e.dataTransfer.files[0]) });
+$("copy").onclick = async () => {
+  const text = [...$("list").children].map((li) => li.querySelector("i").textContent + "\t" + li.querySelector("div").firstChild.data).join("\n"), b = $("copy"), old = "寸法をコピー";
+  try { await navigator.clipboard.writeText(text); b.textContent = "コピーしました" } catch { b.textContent = "コピーできませんでした" }
+  setTimeout(() => b.textContent = old, 2000);
+};
+$("save").onclick = () => { const m = mode; mode = ""; draw(true); view.toBlob(async (blob) => { mode = m; draw(); await save(blob, (name.replace(/\.\w+$/, "") || "photo") + "-size.jpg") }, "image/jpeg", .92) };
+async function save(blob, filename) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) }
+$("file").disabled = false;
+try { await open(new File([await (await fetch("sample.jpg")).blob()], "sample.jpg")); if (result?.sheet) $("hint").textContent = "これは計算で作った見本です。自分の写真を選ぶと入れ替わります。" } catch {}
+</script>
+</body>
+</html>
