@@ -1,0 +1,22 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "LensCV",
+  "description": "Image processing for the browser and Node, with no dependencies. Measures flat objects in millimeters from one photo with a sheet of paper in it, straightens photographed documents, finds and counts parts, and compares images.",
+  "folders": [
+    "docs",
+    "skills"
+  ],
+  "excludeFiles": [
+    "README.ja.md",
+    "LICENSE",
+    "NOTICE",
+    "CHANGELOG.md",
+    "benchmark.ja.md",
+    "comparison.ja.md"
+  ],
+  "rules": [
+    "Call load() once and reuse what it returns. Images are { width, height, data } with RGBA data, such as ImageData.",
+    "measureOnSheet needs the whole sheet of paper in the photo. Show every warning it returns to the user.",
+    "Sizes are right only for flat things lying on the sheet. Things taller than a few millimeters come out too large."
+  ]
+}
